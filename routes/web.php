@@ -62,6 +62,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::resource('outlets', AdminOutletController::class);
 
         // Services & Pricing CRUD
+        Route::delete('services/{service}/photo', [AdminServiceController::class, 'deletePhoto'])->name('services.delete-photo');
         Route::resource('services', AdminServiceController::class);
 
         // Promos CRUD

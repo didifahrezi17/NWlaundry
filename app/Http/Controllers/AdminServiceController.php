@@ -106,8 +106,11 @@ class AdminServiceController extends Controller
             ];
 
             if ($request->hasFile('image')) {
-                if ($service->image && !str_starts_with($service->image, 'http') && Storage::disk('public')->exists($service->image)) {
-                    Storage::disk('public')->delete($service->image);
+                if ($service->image && !str_starts_with($service->image, 'http')) {
+                    $oldPath = ltrim(preg_replace('#^/?storage/#', '', $service->image), '/');
+                    if (Storage::disk('public')->exists($oldPath)) {
+                        Storage::disk('public')->delete($oldPath);
+                    }
                 }
                 $serviceData['image'] = $request->file('image')->store('services', 'public');
             }
@@ -131,10 +134,27 @@ class AdminServiceController extends Controller
         return redirect()->route('admin.services.index')->with('success', 'Layanan dan tarif harga berhasil diperbarui.');
     }
 
+    public function deletePhoto(Service $service)
+    {
+        if ($service->image && !str_starts_with($service->image, 'http')) {
+            $cleanPath = ltrim(preg_replace('#^/?storage/#', '', $service->image), '/');
+            if (Storage::disk('public')->exists($cleanPath)) {
+                Storage::disk('public')->delete($cleanPath);
+            }
+        }
+
+        $service->update(['image' => null]);
+
+        return redirect()->route('admin.services.edit', $service)->with('success', 'Foto layanan berhasil dihapus.');
+    }
+
     public function destroy(Service $service)
     {
-        if ($service->image && !str_starts_with($service->image, 'http') && Storage::disk('public')->exists($service->image)) {
-            Storage::disk('public')->delete($service->image);
+        if ($service->image && !str_starts_with($service->image, 'http')) {
+            $cleanPath = ltrim(preg_replace('#^/?storage/#', '', $service->image), '/');
+            if (Storage::disk('public')->exists($cleanPath)) {
+                Storage::disk('public')->delete($cleanPath);
+            }
         }
 
         $service->delete();

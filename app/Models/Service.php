@@ -49,9 +49,13 @@ class Service extends Model
         if (!$this->image) {
             return null;
         }
-        if (str_starts_with($this->image, 'http')) {
+
+        if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
             return $this->image;
         }
-        return asset('storage/' . $this->image);
+
+        $cleanPath = ltrim(preg_replace('#^/?storage/#', '', $this->image), '/');
+
+        return asset('storage/' . $cleanPath);
     }
 }

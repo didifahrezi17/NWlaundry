@@ -48,11 +48,20 @@
                 <div>
                     <label for="image" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Foto Layanan</label>
                     <div class="flex items-center gap-3 mb-3">
-                        @if($service->image_url)
+                        @if($service->image)
                             <img src="{{ $service->image_url }}" alt="{{ $service->name }}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0 shadow-2xs">
-                            <div>
+                            <div class="flex-1">
                                 <span class="text-xs font-bold text-[#0B1F3A] block">Foto Terpasang</span>
-                                <span class="text-[11px] text-slate-400">Pilih file baru di bawah jika ingin mengganti foto.</span>
+                                <span class="text-[11px] text-slate-400 block mb-1.5">Pilih file baru di bawah jika ingin mengganti foto.</span>
+                                <button type="submit"
+                                        form="delete-service-photo-form"
+                                        onclick="return confirm('Apakah Anda yakin ingin menghapus foto layanan {{ $service->name }}?')"
+                                        class="inline-flex items-center gap-1.5 bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors shadow-2xs">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                    <span>Hapus Foto</span>
+                                </button>
                             </div>
                         @else
                             <div class="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 flex flex-col items-center justify-center text-slate-400 shrink-0">
@@ -163,6 +172,13 @@
                 </button>
             </div>
         </form>
+
+        @if($service->image)
+            <form id="delete-service-photo-form" method="POST" action="{{ route('admin.services.delete-photo', $service) }}" class="hidden">
+                @csrf
+                @method('DELETE')
+            </form>
+        @endif
     </div>
 
 </div>
