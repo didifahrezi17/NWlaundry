@@ -2,7 +2,7 @@ FROM php:8.3-apache
 
 # 1. Install paket sistem & ekstensi PHP yang dibutuhkan Laravel 13 dan MySQL/TiDB
 RUN apt-get update && apt-get install -y \
-    libzip-dev zip unzip git curl libpng-dev libonig-dev libxml2-dev ca-certificates \
+    libzip-dev zip unzip git curl libpng-dev libonig-dev libxml2-dev libsqlite3-dev pkg-config ca-certificates \
     && docker-php-ext-install pdo_mysql pdo_sqlite mbstring exif pcntl bcmath gd zip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
