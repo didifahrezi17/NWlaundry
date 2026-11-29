@@ -826,12 +826,12 @@
                                             class="flex-1 py-2.5 rounded-xl bg-[#EAB308] hover:bg-yellow-400 active:scale-95 text-[#0B1F3A] font-black text-xs transition-all text-center shadow-xs">
                                         Pesan di Cabang Ini
                                     </button>
-                                    <a href="https://www.google.com/maps/search/?api=1&query={{ $outlet->latitude }},{{ $outlet->longitude }}"
+                                    <a href="{{ $outlet->directions_url }}"
                                        target="_blank"
-                                       rel="noopener"
+                                       rel="noopener noreferrer"
                                        onclick="event.stopPropagation()"
                                        class="p-2.5 rounded-xl border border-slate-300 hover:bg-white text-[#0B1F3A] transition-colors"
-                                       title="Buka rute di Google Maps">
+                                       title="Buka profil Google Maps / rute cabang">
                                         <svg class="w-4 h-4 text-[#0284C7]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                                     </a>
                                 </div>
@@ -891,25 +891,46 @@
 
                     <!-- Kotak Visual Berbingkai Emas -->
                     <div class="rounded-3xl border-2 border-[#EAB308]/60 overflow-hidden shadow-2xl relative bg-slate-900 group">
-                        @if($firstOutletWithImage && $firstOutletWithImage->image_url)
-                            <img src="{{ $firstOutletWithImage->image_url }}" alt="Outlet NW Express Laundry" class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500">
-                        @else
-                            <div class="w-full h-56 bg-gradient-to-br from-[#0B1F3A] via-[#123663] to-[#0284C7] p-6 flex flex-col justify-between select-none">
-                                <div class="flex items-center justify-between">
-                                    <div class="w-10 h-10 rounded-xl bg-white/10 border border-[#EAB308]/40 flex items-center justify-center text-[#EAB308] font-black text-sm">
-                                        NW
-                                    </div>
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-[#EAB308] text-[#0B1F3A] uppercase tracking-wider">
-                                        Pekanbaru
-                                    </span>
+                        <div class="w-full bg-gradient-to-br from-[#0B1F3A] via-[#123663] to-[#0284C7] p-6 flex flex-col justify-between select-none">
+                            <!-- Top Header: Badge NW & Badge Pekanbaru -->
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="w-10 h-10 rounded-xl bg-white/10 border border-[#EAB308]/40 flex items-center justify-center text-[#EAB308] font-black text-sm shadow-sm backdrop-blur-sm">
+                                    NW
                                 </div>
-                                <div>
-                                    <span class="text-xs font-bold text-[#EAB308] uppercase tracking-wider block">Official Laundry Network</span>
-                                    <h4 class="text-lg font-black text-white mt-0.5">NW Express Laundry</h4>
-                                    <p class="text-xs text-slate-300 mt-1">6 Cabang Siap Melayani Antar-Jemput Anda.</p>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-[#EAB308] text-[#0B1F3A] uppercase tracking-wider shadow-sm">
+                                    Pekanbaru
+                                </span>
+                            </div>
+
+                            <!-- Middle: 3 Poin Alur Antar-Jemput -->
+                            <div class="space-y-3 py-3 border-y border-white/10 my-1">
+                                <div class="flex items-start gap-2.5">
+                                    <div class="w-5 h-5 rounded-full bg-[#EAB308]/20 text-[#EAB308] flex items-center justify-center shrink-0 mt-0.5">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    </div>
+                                    <span class="text-xs text-white leading-snug font-medium">Pesan online dalam 1 menit tanpa perlu timbang sendiri</span>
+                                </div>
+                                <div class="flex items-start gap-2.5">
+                                    <div class="w-5 h-5 rounded-full bg-[#EAB308]/20 text-[#EAB308] flex items-center justify-center shrink-0 mt-0.5">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    </div>
+                                    <span class="text-xs text-white leading-snug font-medium">Kurir menjemput langsung ke rumah, kos, atau kantor</span>
+                                </div>
+                                <div class="flex items-start gap-2.5">
+                                    <div class="w-5 h-5 rounded-full bg-[#EAB308]/20 text-[#EAB308] flex items-center justify-center shrink-0 mt-0.5">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                                    </div>
+                                    <span class="text-xs text-white leading-snug font-medium">Notifikasi otomatis saat cucian selesai & siap diantar</span>
                                 </div>
                             </div>
-                        @endif
+
+                            <!-- Bottom: Info Brand -->
+                            <div class="mt-2">
+                                <span class="text-[11px] font-bold text-[#EAB308] uppercase tracking-wider block">Official Laundry Network</span>
+                                <h4 class="text-base sm:text-lg font-black text-white mt-0.5">NW Express Laundry</h4>
+                                <p class="text-xs text-slate-300 mt-0.5">6 Cabang Siap Melayani Antar-Jemput Anda.</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -968,6 +989,8 @@
             const latLng = [outlet.latitude, outlet.longitude];
             bounds.push(latLng);
 
+            const directionsLink = outlet.directions_url || (outlet.latitude && outlet.longitude ? `https://www.google.com/maps/search/?api=1&query=${outlet.latitude},${outlet.longitude}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(outlet.name + ' ' + (outlet.address || ''))}`);
+
             const popupContent = `
                 <div style="font-family: 'Plus Jakarta Sans', sans-serif; padding: 4px; min-width: 220px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -981,7 +1004,7 @@
                         <button onclick="openOrderModal(${outlet.id})" style="flex: 1; background: #EAB308; color: #0B1F3A; border: none; padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 11px; cursor: pointer;">
                             Pesan di Cabang Ini
                         </button>
-                        <a href="https://www.google.com/maps/search/?api=1&query=${outlet.latitude},${outlet.longitude}" target="_blank" rel="noopener" style="background: #0284C7; color: white; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 11px; text-decoration: none; display: flex; align-items: center;">
+                        <a href="${directionsLink}" target="_blank" rel="noopener noreferrer" style="background: #0284C7; color: white; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 11px; text-decoration: none; display: flex; align-items: center;">
                             Rute
                         </a>
                     </div>

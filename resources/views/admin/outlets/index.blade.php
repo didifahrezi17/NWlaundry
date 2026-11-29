@@ -70,10 +70,11 @@
 
                 <!-- Actions -->
                 <div class="p-5 pt-0 border-t border-slate-100 flex items-center justify-between gap-2 mt-2">
-                    <a href="https://www.google.com/maps/search/?api=1&query={{ $outlet->latitude }},{{ $outlet->longitude }}"
+                    <a href="{{ $outlet->directions_url }}"
                        target="_blank"
-                       rel="noopener"
-                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition-colors">
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+                       title="Buka Profil Google Maps">
                         <svg class="w-3.5 h-3.5 text-[#0284C7]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                         <span>Maps</span>
                     </a>

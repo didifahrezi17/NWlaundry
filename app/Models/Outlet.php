@@ -20,8 +20,15 @@ class Outlet extends Model
         'whatsapp',
         'latitude',
         'longitude',
+        'maps_url',
         'image',
         'is_active',
+    ];
+
+    protected $appends = [
+        'directions_url',
+        'image_url',
+        'formatted_whatsapp',
     ];
 
     protected $casts = [
@@ -60,5 +67,19 @@ class Outlet extends Model
             $num = '62' . substr($num, 1);
         }
         return $num;
+    }
+
+    public function getDirectionsUrlAttribute(): string
+    {
+        if (!empty($this->maps_url)) {
+            return $this->maps_url;
+        }
+
+        if ($this->latitude && $this->longitude) {
+            return "https://www.google.com/maps/search/?api=1&query={$this->latitude},{$this->longitude}";
+        }
+
+        $query = urlencode(trim($this->name . ' ' . $this->address));
+        return "https://www.google.com/maps/search/?api=1&query={$query}";
     }
 }

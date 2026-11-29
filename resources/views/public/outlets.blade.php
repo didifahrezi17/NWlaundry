@@ -99,7 +99,7 @@
                     const latLng = [outlet.latitude, outlet.longitude];
                     bounds.push(latLng);
 
-                    const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${outlet.latitude},${outlet.longitude}`;
+                    const directionsUrl = outlet.directions_url || `https://www.google.com/maps/dir/?api=1&destination=${outlet.latitude},${outlet.longitude}`;
                     const waNum = outlet.whatsapp.replace(/[^0-9]/g, '').replace(/^0/, '62');
                     const waUrl = `https://wa.me/${waNum}?text=Halo%20${encodeURIComponent(outlet.name)},%20saya%20ingin%20bertanya%20layanan%20laundry.`;
 

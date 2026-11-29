@@ -40,18 +40,25 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 <div>
                     <label for="opening_hours" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Jam Operasional <span class="text-rose-500">*</span></label>
-                    <input type="text" id="opening_hours" name="opening_hours" value="{{ old('opening_hours', '07:00 - 21:00 WIB') }}" required placeholder="07:00 - 21:00 WIB" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-[#EAB308]">
+                    <input type="text" id="opening_hours" name="opening_hours" value="{{ old('opening_hours', 'Setiap hari: 08.00–21.00 WIB') }}" required placeholder="08.00–21.00 WIB" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-[#EAB308]">
                 </div>
 
                 <div>
                     <label for="latitude" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Latitude (Peta) <span class="text-rose-500">*</span></label>
-                    <input type="number" step="0.0000001" id="latitude" name="latitude" value="{{ old('latitude', '-6.8856000') }}" required class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-[#EAB308]">
+                    <input type="number" step="0.0000001" id="latitude" name="latitude" value="{{ old('latitude', '0.4850000') }}" required class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-[#EAB308]">
                 </div>
 
                 <div>
                     <label for="longitude" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Longitude (Peta) <span class="text-rose-500">*</span></label>
-                    <input type="number" step="0.0000001" id="longitude" name="longitude" value="{{ old('longitude', '107.6139000') }}" required class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-[#EAB308]">
+                    <input type="number" step="0.0000001" id="longitude" name="longitude" value="{{ old('longitude', '101.4350000') }}" required class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-[#EAB308]">
                 </div>
+            </div>
+
+            <!-- Link Profil Google Maps -->
+            <div>
+                <label for="maps_url" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Link Profil Google Maps</label>
+                <input type="url" id="maps_url" name="maps_url" value="{{ old('maps_url') }}" placeholder="Contoh: https://maps.app.goo.gl/... atau https://www.google.com/maps/place/..." class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-[#EAB308]">
+                <p class="text-[11px] text-slate-500 mt-1">Opsional. Masukkan link profil tempat / bisnis resmi di Google Maps agar tombol <strong>Rute</strong> pelanggan langsung membuka profil cabang lengkap dengan foto, ulasan, dan navigasi tempat.</p>
             </div>
 
             <!-- Image Upload & Preview -->
