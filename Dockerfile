@@ -27,4 +27,4 @@ RUN printf "Listen 8000\n" > /etc/apache2/ports.conf \
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "php artisan config:clear || true; php artisan storage:link || true; php artisan migrate --force || true; (php artisan db:seed --force || true); chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache; exec apache2-foreground"]
+CMD ["sh", "-c", "php artisan config:clear || true; php artisan route:clear || true; php artisan view:clear || true; php artisan storage:link || true; php artisan migrate --force || true; php artisan config:cache && php artisan route:cache && php artisan view:cache; chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache; exec apache2-foreground"]
