@@ -15,15 +15,14 @@ WORKDIR /var/www/html
 COPY . .
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction
-RUN php artisan storage:link || true
 
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
     && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Paksa Apache mendengar di port 8000 (bukan hanya mengganti teks '80')
-RUN sed -ri -e 's/^Listen 80$/Listen 8000/g' /etc/apache2/ports.conf \
+# Timpa ports.conf agar Apache pasti mendengarkan port 8000
+RUN printf "Listen 8000\n" > /etc/apache2/ports.conf \
     && sed -ri -e 's/<VirtualHost \*:80>/<VirtualHost *:8000>/g' /etc/apache2/sites-available/000-default.conf
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "php artisan config:clear || true; php artisan migrate --force || true; php artisan db:seed --force || true; exec apache2-foreground"]
+CMD ["sh", "-c", "php artisan config:clear || true; php artisan storage:link || true; php artisan migrate --force || true; (php artisan db:seed --force || true); chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache; exec apache2-foreground"]
