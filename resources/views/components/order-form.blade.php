@@ -6,8 +6,8 @@
 
 <div id="{{ $id }}"
      x-data="{
+        isModal: {{ Js::from((bool) $isModal) }},
         step: 1,
-        lang: 'ID',
         outletId: '',
         outlets: {{ Js::from($outlets->map(fn($o) => [
             'id' => $o->id,
@@ -33,11 +33,13 @@
         customerWhatsapp: '',
         pickupTime: '',
 
-        // Step 3
+        // Step 3 & Modal state
         agreedTerms: false,
         isSubmitting: false,
         orderSuccess: false,
         createdOrderCode: '',
+        showCloseConfirm: false,
+        validationError: '',
 
         // Helpers
         get selectedOutlet() {
@@ -46,6 +48,7 @@
 
         addItem() {
             if (!this.selectedPackage) return;
+            this.validationError = '';
             const unit = this.activeTab === 'kiloan' ? 'kantong' : 'pcs';
             this.cart.push({
                 name: this.selectedPackage,
@@ -62,40 +65,63 @@
         },
 
         goToStep2() {
+            this.validationError = '';
             if (!this.outletId) {
-                alert('Silakan pilih cabang outlet terlebih dahulu.');
+                this.validationError = 'Silakan pilih cabang outlet terdekat terlebih dahulu.';
                 return;
             }
             if (this.cart.length === 0 && !this.otherItems.trim()) {
-                alert('Silakan tambahkan minimal 1 layanan ke keranjang cucian atau tulis item lain.');
+                this.validationError = 'Tambahkan minimal 1 layanan ke keranjang cucian atau tulis item lain.';
                 return;
             }
             this.step = 2;
         },
 
         goToStep3() {
+            this.validationError = '';
             if (!this.customerName.trim()) {
-                alert('Nama lengkap wajib diisi.');
+                this.validationError = 'Nama lengkap wajib diisi.';
                 return;
             }
             if (!this.pickupAddress.trim()) {
-                alert('Alamat penjemputan wajib diisi.');
+                this.validationError = 'Alamat penjemputan wajib diisi lengkap.';
                 return;
             }
             if (!this.customerWhatsapp.trim()) {
-                alert('Nomor WhatsApp wajib diisi.');
+                this.validationError = 'Nomor WhatsApp wajib diisi.';
                 return;
             }
             if (!this.pickupTime.trim()) {
-                alert('Waktu penjemputan wajib diisi (Cth: hari ini jam 15.00).');
+                this.validationError = 'Waktu penjemputan wajib diisi (contoh: hari ini jam 15.00).';
                 return;
             }
             this.step = 3;
         },
 
+        handleCloseAttempt() {
+            if (!this.isModal) return;
+            if (this.orderSuccess) {
+                this.resetForm();
+                window.forceCloseOrderModal();
+                return;
+            }
+            if (this.showCloseConfirm) {
+                this.showCloseConfirm = false;
+                return;
+            }
+            this.showCloseConfirm = true;
+        },
+
+        confirmCloseModal() {
+            this.showCloseConfirm = false;
+            this.resetForm();
+            window.forceCloseOrderModal();
+        },
+
         async submitOrder() {
+            this.validationError = '';
             if (!this.agreedTerms) {
-                alert('Silakan setujui Syarat & Ketentuan terlebih dahulu.');
+                this.validationError = 'Silakan setujui Syarat & Ketentuan terlebih dahulu.';
                 return;
             }
 
@@ -130,16 +156,14 @@
                 if (data.success) {
                     this.createdOrderCode = data.order_code;
                     this.orderSuccess = true;
-                    // Open WhatsApp in new tab
                     if (data.wa_url) {
                         window.open(data.wa_url, '_blank');
                     }
                 } else {
-                    alert(data.message || 'Gagal menyimpan pesanan.');
+                    this.validationError = data.message || 'Gagal menyimpan pesanan. Periksa kembali isian Anda.';
                 }
             } catch (err) {
                 console.error(err);
-                // Fallback direct WhatsApp format
                 const targetWa = this.selectedOutlet.whatsapp || '6285274132311';
                 let waText = `Halo NW Express Laundry (${this.selectedOutlet.name}), saya ingin pesan antar jemput:\n\n`
                     + `Nama: ${this.customerName}\n`
@@ -163,6 +187,8 @@
         resetForm() {
             this.step = 1;
             this.orderSuccess = false;
+            this.showCloseConfirm = false;
+            this.validationError = '';
             this.outletId = '';
             this.cart = [];
             this.customerName = '';
@@ -175,6 +201,10 @@
         }
      }"
      @open-order-form.window="
+        if (isModal) {
+            showCloseConfirm = false;
+            validationError = '';
+        }
         if ($event.detail?.outletId) outletId = $event.detail.outletId;
         if ($event.detail?.serviceName) {
             const isKiloan = $event.detail.serviceName.toLowerCase().includes('kiloan');
@@ -188,107 +218,101 @@
             }];
         }
      "
-     class="bg-[#FDFBF7] text-[#0B1F3A] rounded-3xl border border-slate-200 shadow-xl overflow-hidden w-full max-w-xl mx-auto transition-all">
+     @request-close-order-modal.window="if (isModal) handleCloseAttempt()"
+     class="relative bg-white text-[#0B1F3A] rounded-2xl border border-slate-200 overflow-hidden w-full max-w-xl mx-auto shadow-lg">
 
-    <!-- Top Card Header: Navy/Biru with Dashed Gold Line -->
-    <div class="px-6 py-4 flex items-center justify-between bg-gradient-to-r from-[#0B1F3A] to-[#0284C7] text-white border-b-2 border-dashed border-[#EAB308]">
-        <div class="flex items-center gap-2.5">
-            <span class="w-3 h-3 rounded-full bg-[#EAB308] shadow-xs"></span>
-            <h2 class="text-base sm:text-lg font-black text-white tracking-tight">
+    <!-- Top Card Header -->
+    <div class="px-6 py-4 flex items-center justify-between bg-[#0B1F3A] text-white border-b border-slate-800">
+        <div>
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">
                 Form Order Antar-Jemput
             </h2>
+            <p class="text-xs text-slate-300 mt-0.5">
+                Isi singkat dalam 3 langkah, konfirmasi langsung via WhatsApp cabang.
+            </p>
         </div>
 
-        <div class="flex items-center gap-3">
-            <!-- Language Switcher Pill -->
-            <div class="inline-flex items-center rounded-full border border-white/20 p-0.5 text-xs font-bold bg-[#0B1F3A]/70 backdrop-blur-xs">
-                <button type="button"
-                        @click="lang = 'ID'"
-                        :class="lang === 'ID' ? 'bg-[#EAB308] text-[#0B1F3A]' : 'text-slate-200 hover:text-white'"
-                        class="px-2.5 py-0.5 rounded-full transition-colors">
-                    ID
-                </button>
-                <button type="button"
-                        @click="lang = 'EN'"
-                        :class="lang === 'EN' ? 'bg-[#EAB308] text-[#0B1F3A]' : 'text-slate-200 hover:text-white'"
-                        class="px-2.5 py-0.5 rounded-full transition-colors">
-                    EN
-                </button>
-            </div>
-
-            @if($isModal)
-                <!-- Modal Close Button -->
-                <button type="button"
-                        onclick="closeOrderModal()"
-                        class="w-8 h-8 rounded-full border border-white/30 hover:border-white bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
-                        aria-label="Tutup Modal">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            @endif
-        </div>
+        @if($isModal)
+            <button type="button"
+                    @click="handleCloseAttempt()"
+                    class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-white/20 hover:bg-white/10 text-white transition-colors shrink-0"
+                    aria-label="Tutup form pesanan">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        @endif
     </div>
 
     <!-- 3-Step Progress Indicator -->
-    <div class="px-6 pt-4 pb-2">
-        <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold">
-            <!-- Step 1 Indicator -->
-            <div class="flex items-center gap-2 cursor-pointer" @click="if(step > 1) step = 1">
-                <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black transition-colors"
-                     :class="step >= 1 ? 'bg-[#16A34A] text-white' : 'bg-slate-200 text-slate-600'">
+    <div class="px-6 pt-5 pb-3 bg-[#F8FAFC] border-b border-slate-200">
+        <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
+            <button type="button"
+                    @click="if(step > 1) { validationError = ''; step = 1; }"
+                    class="flex items-center gap-2 text-left"
+                    :class="step > 1 ? 'cursor-pointer' : 'cursor-default'">
+                <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold font-mono transition-colors shrink-0"
+                      :class="step >= 1 ? 'bg-[#0B1F3A] text-white' : 'bg-slate-200 text-slate-600'">
                     1
-                </div>
-                <span :class="step === 1 ? 'text-[#0B1F3A] font-extrabold' : 'text-slate-500'">Cucian</span>
-            </div>
+                </span>
+                <span :class="step === 1 ? 'text-[#0B1F3A] font-bold' : 'text-slate-500'">Cucian</span>
+            </button>
 
-            <!-- Step 2 Indicator -->
-            <div class="flex items-center gap-2 justify-center cursor-pointer" @click="if(step > 2) step = 2">
-                <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black transition-colors"
-                     :class="step >= 2 ? 'bg-[#16A34A] text-white' : 'bg-slate-200 text-slate-600'">
+            <button type="button"
+                    @click="if(step > 2) { validationError = ''; step = 2; }"
+                    class="flex items-center justify-center gap-2"
+                    :class="step > 2 ? 'cursor-pointer' : 'cursor-default'">
+                <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold font-mono transition-colors shrink-0"
+                      :class="step >= 2 ? 'bg-[#0B1F3A] text-white' : 'bg-slate-200 text-slate-600'">
                     2
-                </div>
-                <span :class="step === 2 ? 'text-[#0B1F3A] font-extrabold' : 'text-slate-500'">Identitas</span>
-            </div>
+                </span>
+                <span :class="step === 2 ? 'text-[#0B1F3A] font-bold' : 'text-slate-500'">Identitas</span>
+            </button>
 
-            <!-- Step 3 Indicator -->
-            <div class="flex items-center gap-2 justify-end">
-                <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black transition-colors"
-                     :class="step === 3 ? 'bg-[#16A34A] text-white' : 'bg-slate-200 text-slate-600'">
+            <div class="flex items-center justify-end gap-2">
+                <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold font-mono transition-colors shrink-0"
+                      :class="step >= 3 ? 'bg-[#0B1F3A] text-white' : 'bg-slate-200 text-slate-600'">
                     3
-                </div>
-                <span :class="step === 3 ? 'text-[#0B1F3A] font-extrabold' : 'text-slate-500'">Cek & kirim</span>
+                </span>
+                <span :class="step === 3 ? 'text-[#0B1F3A] font-bold' : 'text-slate-500'">Cek &amp; Kirim</span>
             </div>
         </div>
 
-        <!-- Yellow Progress Bar Line -->
-        <div class="w-full bg-slate-200 h-1 rounded-full mt-3 overflow-hidden">
-            <div class="bg-[#EAB308] h-full transition-all duration-300"
+        <div class="w-full bg-slate-200 h-1.5 rounded-full mt-3 overflow-hidden">
+            <div class="bg-[#EAB308] h-full transition-all duration-200"
                  :style="'width: ' + (step === 1 ? '33.33%' : (step === 2 ? '66.66%' : '100%'))"></div>
         </div>
     </div>
 
+    <!-- Inline Validation Error Notice -->
+    <div x-show="validationError" x-cloak role="alert" class="mx-6 mt-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-start justify-between gap-3">
+        <span x-text="validationError"></span>
+        <button type="button" @click="validationError = ''" aria-label="Tutup peringatan" class="text-red-700 hover:text-red-900 font-bold shrink-0">
+            &times;
+        </button>
+    </div>
+
     <!-- Success Screen State -->
     <div x-show="orderSuccess" x-cloak class="p-8 text-center space-y-4">
-        <div class="w-16 h-16 rounded-full bg-emerald-100 text-[#16A34A] mx-auto flex items-center justify-center">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#15803D] mx-auto flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
             </svg>
         </div>
-        <h3 class="text-xl font-black text-[#0B1F3A]">Pesanan Berhasil Disimpan!</h3>
-        <p class="text-sm text-slate-600 max-w-sm mx-auto">
-            Kode pesanan Anda adalah <span class="font-extrabold text-[#0B1F3A]" x-text="'#' + createdOrderCode"></span>. Halaman WhatsApp outlet telah dibuka untuk konfirmasi jadwal penjemputan.
+        <h3 class="text-xl font-bold text-[#0B1F3A]">Pesanan Berhasil Disimpan</h3>
+        <p class="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">
+            Kode pesanan Anda adalah <span class="font-mono font-bold text-[#0B1F3A]" x-text="'#' + createdOrderCode"></span>. Halaman WhatsApp outlet telah dibuka untuk konfirmasi jadwal penjemputan.
         </p>
-        <div class="pt-4 flex flex-col sm:flex-row gap-3 justify-center">
+        <div class="pt-3 flex flex-col sm:flex-row gap-3 justify-center">
             <button type="button"
                     @click="resetForm()"
-                    class="px-6 py-3 rounded-2xl bg-[#EAB308] text-[#0B1F3A] font-extrabold text-sm shadow-md hover:bg-yellow-400">
+                    class="px-5 min-h-[44px] rounded-xl bg-[#EAB308] hover:bg-yellow-400 text-[#0B1F3A] font-bold text-sm transition-colors">
                 Pesan Laundry Baru
             </button>
             @if($isModal)
                 <button type="button"
-                        onclick="closeOrderModal()"
-                        class="px-6 py-3 rounded-2xl bg-white border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50">
+                        @click="resetForm(); window.forceCloseOrderModal();"
+                        class="px-5 min-h-[44px] rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
                     Tutup
                 </button>
             @endif
@@ -299,60 +323,60 @@
     <div x-show="!orderSuccess" class="p-6 space-y-5">
 
         <!-- ============================================== -->
-        <!-- TAHAP 1: CUCIAN                              -->
+        <!-- TAHAP 1: CUCIAN                                -->
         <!-- ============================================== -->
         <div x-show="step === 1" class="space-y-4">
 
             <!-- Outlet Terdekat -->
             <div>
-                <label class="block text-xs font-bold text-[#0B1F3A] mb-1.5">
+                <label for="{{ $id }}-outlet" class="block text-xs font-semibold text-[#0B1F3A] mb-1.5">
                     Outlet terdekat
                 </label>
                 <div class="relative">
-                    <select x-model="outletId"
-                            class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#0B1F3A] focus:outline-hidden focus:ring-2 focus:ring-[#EAB308] focus:border-[#EAB308] appearance-none">
-                        <option value="" disabled selected>Pilih outlet</option>
+                    <select id="{{ $id }}-outlet"
+                            x-model="outletId"
+                            class="w-full bg-white border border-slate-300 rounded-xl px-3.5 min-h-[44px] text-sm font-medium text-[#0B1F3A] appearance-none">
+                        <option value="" disabled selected>Pilih cabang outlet</option>
                         <template x-for="outlet in outlets" :key="outlet.id">
                             <option :value="outlet.id" x-text="outlet.name + ' (' + outlet.address + ')'"></option>
                         </template>
                     </select>
                     <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </div>
                 </div>
             </div>
 
             <!-- Keranjang Cucian Card -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-2.5">
+            <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-black text-[#0B1F3A]">Keranjang cucian</h3>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md"
-                          :class="cart.length === 0 ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-800'"
-                          x-text="cart.length === 0 ? 'Kosong' : cart.length + ' Item'"></span>
+                    <h3 class="text-sm font-bold text-[#0B1F3A]">Keranjang cucian</h3>
+                    <span class="text-xs font-mono font-semibold"
+                          :class="cart.length === 0 ? 'text-slate-500' : 'text-[#15803D]'"
+                          x-text="cart.length === 0 ? 'Kosong' : cart.length + ' item'"></span>
                 </div>
 
-                <!-- Empty State -->
-                <p x-show="cart.length === 0" class="text-xs text-slate-500 leading-relaxed">
-                    Belum ada layanan. Pilih kiloan atau satuan di bawah. Bisa lebih dari satu layanan dengan kecepatan berbeda.
+                <p x-show="cart.length === 0" class="text-xs text-slate-600 leading-relaxed">
+                    Belum ada layanan dipilih. Tambahkan paket kiloan atau satuan di bawah ini.
                 </p>
 
-                <!-- Cart Items List -->
                 <div x-show="cart.length > 0" class="space-y-2">
                     <template x-for="(item, idx) in cart" :key="idx">
-                        <div class="flex items-center justify-between text-xs bg-[#FDFBF7] p-2.5 rounded-xl border border-slate-200/80">
-                            <div class="pr-2">
-                                <span class="font-extrabold text-[#0B1F3A]" x-text="item.name"></span>
-                                <div class="text-[11px] text-slate-500 mt-0.5">
+                        <div class="flex items-center justify-between text-xs bg-white p-3 rounded-lg border border-slate-200">
+                            <div class="pr-2 min-w-0">
+                                <span class="font-bold text-[#0B1F3A] block" x-text="item.name"></span>
+                                <div class="text-xs text-slate-500 mt-0.5">
                                     <span x-text="item.speed"></span> ·
-                                    <span x-text="item.qty + ' ' + item.unit"></span> ·
+                                    <span class="font-mono" x-text="item.qty + ' ' + item.unit"></span> ·
                                     <span x-text="item.process"></span>
                                 </div>
                             </div>
                             <button type="button"
                                     @click="removeItem(idx)"
-                                    class="text-slate-400 hover:text-red-500 p-1 transition-colors"
+                                    class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0"
+                                    aria-label="Hapus layanan dari keranjang"
                                     title="Hapus item">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                 </svg>
                             </button>
@@ -361,30 +385,27 @@
                 </div>
             </div>
 
-            <!-- Service Selector Box (Latar Hijau Lembut) -->
-            <div class="bg-[#ECFDF5] border border-emerald-200/80 rounded-2xl p-4 space-y-3.5">
-                <!-- Pill Toggle Tabs (Kiloan vs Satuan) -->
-                <div class="grid grid-cols-2 gap-2 p-1 bg-emerald-100/70 rounded-full text-xs font-bold">
+            <!-- Service Selector Box -->
+            <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-3.5">
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 rounded-xl text-xs font-semibold">
                     <button type="button"
                             @click="activeTab = 'kiloan'; selectedPackage = 'Cuci Kering Lipat'"
-                            :class="activeTab === 'kiloan' ? 'bg-[#0B1F3A] text-white shadow-xs' : 'bg-transparent text-slate-700 hover:text-slate-900'"
-                            class="py-1.5 rounded-full text-center transition-all">
+                            :class="activeTab === 'kiloan' ? 'bg-[#0B1F3A] text-white' : 'bg-transparent text-slate-700 hover:text-[#0B1F3A]'"
+                            class="min-h-[38px] rounded-lg text-center transition-colors">
                         Kiloan
                     </button>
                     <button type="button"
                             @click="activeTab = 'satuan'; selectedPackage = 'Bed Cover dan Linen'"
-                            :class="activeTab === 'satuan' ? 'bg-[#0B1F3A] text-white shadow-xs' : 'bg-transparent text-slate-700 hover:text-slate-900'"
-                            class="py-1.5 rounded-full text-center transition-all">
+                            :class="activeTab === 'satuan' ? 'bg-[#0B1F3A] text-white' : 'bg-transparent text-slate-700 hover:text-[#0B1F3A]'"
+                            class="min-h-[38px] rounded-lg text-center transition-colors">
                         Satuan
                     </button>
                 </div>
 
-                <!-- 2-Column Grid Inputs -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <!-- Paket Kiloan / Satuan -->
                     <div>
-                        <label class="block font-bold text-[#0B1F3A] mb-1" x-text="activeTab === 'kiloan' ? 'Paket kiloan' : 'Paket satuan'"></label>
-                        <select x-model="selectedPackage" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-[#0B1F3A] focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]">
+                        <label for="{{ $id }}-package" class="block font-semibold text-[#0B1F3A] mb-1" x-text="activeTab === 'kiloan' ? 'Paket kiloan' : 'Paket satuan'"></label>
+                        <select id="{{ $id }}-package" x-model="selectedPackage" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-medium text-[#0B1F3A]">
                             <template x-if="activeTab === 'kiloan'">
                                 <optgroup label="Layanan Kiloan">
                                     <option value="Cuci Kering Lipat">Cuci Kering Lipat</option>
@@ -398,8 +419,8 @@
                                     <option value="Bed Cover dan Linen">Bed Cover dan Linen</option>
                                     <option value="Premium Satuan (Jas, Dress)">Premium Satuan (Jas, Dress)</option>
                                     <option value="Sepatu">Sepatu</option>
-                                    <option value="Baby Stroller & Car Seat">Baby Stroller & Car Seat</option>
-                                    <option value="Tas & Koper">Tas & Koper</option>
+                                    <option value="Baby Stroller & Car Seat">Baby Stroller &amp; Car Seat</option>
+                                    <option value="Tas & Koper">Tas &amp; Koper</option>
                                     <option value="Gorden">Gorden</option>
                                     <option value="Karpet">Karpet</option>
                                     <option value="Handuk">Handuk</option>
@@ -408,10 +429,9 @@
                         </select>
                     </div>
 
-                    <!-- Kecepatan Layanan -->
                     <div>
-                        <label class="block font-bold text-[#0B1F3A] mb-1">Kecepatan layanan</label>
-                        <select x-model="selectedSpeed" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-[#0B1F3A] focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]">
+                        <label for="{{ $id }}-speed" class="block font-semibold text-[#0B1F3A] mb-1">Kecepatan layanan</label>
+                        <select id="{{ $id }}-speed" x-model="selectedSpeed" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-medium text-[#0B1F3A]">
                             <option value="Reguler (3 Hari)">Reguler (3 Hari)</option>
                             <option value="One Day (24 Jam)">One Day (24 Jam)</option>
                             <option value="Express (6 Jam)">Express (6 Jam)</option>
@@ -419,240 +439,274 @@
                         </select>
                     </div>
 
-                    <!-- Jumlah Kantong / Pcs -->
                     <div>
-                        <label class="block font-bold text-[#0B1F3A] mb-1" x-text="activeTab === 'kiloan' ? 'Jumlah kantong' : 'Jumlah pcs'"></label>
-                        <input type="number" min="1" x-model="selectedQty" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-[#0B1F3A] focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]">
+                        <label for="{{ $id }}-qty" class="block font-semibold text-[#0B1F3A] mb-1" x-text="activeTab === 'kiloan' ? 'Jumlah kantong' : 'Jumlah pcs'"></label>
+                        <input id="{{ $id }}-qty" type="number" min="1" x-model="selectedQty" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-mono font-semibold text-[#0B1F3A]">
                     </div>
 
-                    <!-- Proses Cuci -->
                     <div>
-                        <label class="block font-bold text-[#0B1F3A] mb-1">Proses cuci</label>
-                        <select x-model="selectedProcess" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-[#0B1F3A] focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]">
+                        <label for="{{ $id }}-process" class="block font-semibold text-[#0B1F3A] mb-1">Proses cuci</label>
+                        <select id="{{ $id }}-process" x-model="selectedProcess" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-medium text-[#0B1F3A]">
                             <option value="Gabung">Gabung</option>
                             <option value="Pisah">Pisah</option>
                         </select>
                     </div>
                 </div>
 
-                <!-- Tombol Hijau Emerald: Masukkan ke Keranjang -->
                 <button type="button"
                         @click="addItem()"
-                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] active:scale-95 text-white font-bold text-xs shadow-xs transition-all">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-semibold text-xs transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
                     <span>Masukkan ke keranjang</span>
                 </button>
             </div>
 
-            <!-- Item Lain (tulis bebas) -->
+            <!-- Item Lain -->
             <div>
-                <label class="block text-xs font-bold text-[#0B1F3A] mb-1">
-                    Item lain <span class="text-slate-400 font-normal">(tulis bebas, jika ada)</span>
+                <label for="{{ $id }}-other" class="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                    Item lain <span class="text-slate-500 font-normal">(opsional)</span>
                 </label>
-                <input type="text"
+                <input id="{{ $id }}-other"
+                       type="text"
                        x-model="otherItems"
-                       placeholder="Cth: karpet, stroller"
-                       class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-[#0B1F3A] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]">
+                       placeholder="Contoh: karpet, stroller"
+                       class="w-full bg-white border border-slate-300 rounded-xl px-3.5 min-h-[44px] text-sm text-[#0B1F3A] placeholder:text-slate-400">
             </div>
 
             <!-- Jika Cucian Selesai -->
             <div>
-                <label class="block text-xs font-bold text-[#0B1F3A] mb-1">
+                <label for="{{ $id }}-completion" class="block text-xs font-semibold text-[#0B1F3A] mb-1">
                     Jika cucian selesai
                 </label>
                 <div class="relative">
-                    <select x-model="completionAction"
-                            class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-medium text-[#0B1F3A] focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A] appearance-none">
+                    <select id="{{ $id }}-completion"
+                            x-model="completionAction"
+                            class="w-full bg-white border border-slate-300 rounded-xl px-3.5 min-h-[44px] text-sm font-medium text-[#0B1F3A] appearance-none">
                         <option value="Langsung Kirim">Langsung Kirim</option>
                         <option value="Ambil Sendiri di Outlet">Ambil Sendiri di Outlet</option>
                     </select>
                     <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </div>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-1">
-                    Catatan: Jika pilih <strong>Langsung Kirim</strong>, mohon pastikan ada orang di lokasi.
+                <p class="text-xs text-slate-500 mt-1">
+                    Jika memilih Langsung Kirim, pastikan ada penerima di lokasi pengantaran.
                 </p>
             </div>
 
-            <!-- Catatan (opsional) -->
+            <!-- Catatan -->
             <div>
-                <label class="block text-xs font-bold text-[#0B1F3A] mb-1">
-                    Catatan <span class="text-slate-400 font-normal">(opsional)</span>
+                <label for="{{ $id }}-notes" class="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                    Catatan <span class="text-slate-500 font-normal">(opsional)</span>
                 </label>
-                <textarea x-model="notes"
+                <textarea id="{{ $id }}-notes"
+                          x-model="notes"
                           rows="2"
-                          placeholder="Cth: tanpa parfum"
-                          class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-[#0B1F3A] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]"></textarea>
+                          placeholder="Contoh: tanpa parfum, pisahkan baju putih"
+                          class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-[#0B1F3A] placeholder:text-slate-400"></textarea>
             </div>
 
-            <!-- Tombol Lanjut: Isi Identitas -->
+            <!-- Tombol Lanjut -->
             <button type="button"
                     @click="goToStep2()"
-                    class="w-full py-3.5 rounded-2xl bg-[#EAB308] hover:bg-yellow-400 active:scale-[0.99] text-[#0B1F3A] font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2">
-                <span>Lanjut: isi identitas</span>
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    class="w-full min-h-[48px] rounded-xl bg-[#EAB308] hover:bg-yellow-400 text-[#0B1F3A] font-bold text-sm transition-colors flex items-center justify-center gap-2">
+                <span>Lanjut ke Identitas</span>
             </button>
         </div>
 
 
         <!-- ============================================== -->
-        <!-- TAHAP 2: IDENTITAS                            -->
+        <!-- TAHAP 2: IDENTITAS                             -->
         <!-- ============================================== -->
-        <div x-show="step === 2" class="space-y-4">
-            <!-- Nama Lengkap -->
+        <div x-show="step === 2" x-cloak class="space-y-4">
             <div>
-                <label class="block text-xs font-bold text-[#0B1F3A] mb-1">
-                    Nama lengkap <span class="text-rose-500">*</span>
+                <label for="{{ $id }}-name" class="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                    Nama lengkap <span class="text-red-600">*</span>
                 </label>
-                <input type="text"
+                <input id="{{ $id }}-name"
+                       type="text"
                        x-model="customerName"
                        placeholder="Masukkan nama lengkap Anda"
-                       class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-[#0B1F3A] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]">
+                       class="w-full bg-white border border-slate-300 rounded-xl px-3.5 min-h-[44px] text-sm text-[#0B1F3A] placeholder:text-slate-400">
             </div>
 
-            <!-- Alamat Jemput -->
             <div>
-                <label class="block text-xs font-bold text-[#0B1F3A] mb-1">
-                    Alamat jemput (termasuk no. kamar) <span class="text-rose-500">*</span>
+                <label for="{{ $id }}-address" class="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                    Alamat penjemputan <span class="text-red-600">*</span>
                 </label>
-                <textarea x-model="pickupAddress"
+                <textarea id="{{ $id }}-address"
+                          x-model="pickupAddress"
                           rows="3"
-                          placeholder="Cth: Jl. Srikandi No. 12, Kamar Kost B3"
-                          class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-[#0B1F3A] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]"></textarea>
+                          placeholder="Contoh: Jl. Srikandi No. 12, Kamar Kost B3"
+                          class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-[#0B1F3A] placeholder:text-slate-400"></textarea>
             </div>
 
-            <!-- 2-Col Grid: No. WhatsApp & Waktu Jemput -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs font-bold text-[#0B1F3A] mb-1">
-                        No. WhatsApp <span class="text-rose-500">*</span>
+                    <label for="{{ $id }}-wa" class="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                        No. WhatsApp <span class="text-red-600">*</span>
                     </label>
-                    <input type="tel"
+                    <input id="{{ $id }}-wa"
+                           type="tel"
                            x-model="customerWhatsapp"
-                           placeholder="08123456789"
-                           class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-[#0B1F3A] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]">
+                           placeholder="08xxxxxxxxxx"
+                           class="w-full bg-white border border-slate-300 rounded-xl px-3.5 min-h-[44px] text-sm font-mono text-[#0B1F3A] placeholder:font-sans placeholder:text-slate-400">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-[#0B1F3A] mb-1">
-                        Waktu jemput <span class="text-rose-500">*</span>
+                    <label for="{{ $id }}-time" class="block text-xs font-semibold text-[#0B1F3A] mb-1">
+                        Waktu penjemputan <span class="text-red-600">*</span>
                     </label>
-                    <input type="text"
+                    <input id="{{ $id }}-time"
+                           type="text"
                            x-model="pickupTime"
-                           placeholder="Cth: hari ini jam 15.00"
-                           class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-[#0B1F3A] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#0B1F3A]">
+                           placeholder="Contoh: hari ini jam 15.00"
+                           class="w-full bg-white border border-slate-300 rounded-xl px-3.5 min-h-[44px] text-sm text-[#0B1F3A] placeholder:text-slate-400">
                 </div>
             </div>
 
-            <!-- Baris Tombol: Kembali & Lanjut -->
             <div class="pt-2 flex items-center gap-3">
                 <button type="button"
-                        @click="step = 1"
-                        class="px-5 py-3.5 rounded-2xl bg-white border border-slate-300 hover:bg-slate-50 text-[#0B1F3A] font-bold text-xs transition-colors">
+                        @click="validationError = ''; step = 1;"
+                        class="px-5 min-h-[48px] rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-[#0B1F3A] font-semibold text-sm transition-colors">
                     Kembali
                 </button>
                 <button type="button"
                         @click="goToStep3()"
-                        class="flex-1 py-3.5 rounded-2xl bg-[#EAB308] hover:bg-yellow-400 active:scale-[0.99] text-[#0B1F3A] font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2">
-                    <span>Lanjut: cek pesanan</span>
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                        class="flex-1 min-h-[48px] rounded-xl bg-[#EAB308] hover:bg-yellow-400 text-[#0B1F3A] font-bold text-sm transition-colors">
+                    Lanjut ke Ringkasan
                 </button>
             </div>
         </div>
 
 
         <!-- ============================================== -->
-        <!-- TAHAP 3: CEK DAN KIRIM                       -->
+        <!-- TAHAP 3: CEK DAN KIRIM                         -->
         <!-- ============================================== -->
-        <div x-show="step === 3" class="space-y-5">
-            <h3 class="text-xl sm:text-2xl font-black font-serif text-[#0B1F3A]">
-                Cek pesananmu
+        <div x-show="step === 3" x-cloak class="space-y-5">
+            <h3 class="text-lg font-bold text-[#0B1F3A]">
+                Periksa ringkasan pesanan Anda
             </h3>
 
-            <!-- Ringkasan Rapi Garis Putus-Putus -->
-            <div class="space-y-2.5 text-xs text-slate-600">
-                <!-- Rincian Layanan -->
+            <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm text-slate-600">
                 <template x-for="(item, idx) in cart" :key="idx">
-                    <div class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
+                    <div class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
                         <span class="text-slate-500 whitespace-nowrap" x-text="'Layanan ' + (idx + 1)"></span>
-                        <span class="font-extrabold text-[#0B1F3A] text-right"
+                        <span class="font-semibold text-[#0B1F3A] text-right"
                               x-text="item.name + ' · ' + item.speed + ' · ' + item.qty + ' ' + item.unit + ' · ' + item.process"></span>
                     </div>
                 </template>
 
-                <div x-show="otherItems" class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
+                <div x-show="otherItems" class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
                     <span class="text-slate-500 whitespace-nowrap">Item lain</span>
-                    <span class="font-extrabold text-[#0B1F3A] text-right" x-text="otherItems"></span>
+                    <span class="font-semibold text-[#0B1F3A] text-right" x-text="otherItems"></span>
                 </div>
 
-                <div class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
+                <div class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
                     <span class="text-slate-500 whitespace-nowrap">Outlet</span>
-                    <span class="font-extrabold text-[#0B1F3A] text-right" x-text="selectedOutlet.name"></span>
+                    <span class="font-semibold text-[#0B1F3A] text-right" x-text="selectedOutlet.name"></span>
                 </div>
 
-                <div class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
-                    <span class="text-slate-500 whitespace-nowrap">Jika cucian selesai</span>
-                    <span class="font-extrabold text-[#0B1F3A] text-right" x-text="completionAction"></span>
+                <div class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
+                    <span class="text-slate-500 whitespace-nowrap">Penyelesaian</span>
+                    <span class="font-semibold text-[#0B1F3A] text-right" x-text="completionAction"></span>
                 </div>
 
-                <div class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
+                <div class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
                     <span class="text-slate-500 whitespace-nowrap">Nama</span>
-                    <span class="font-extrabold text-[#0B1F3A] text-right" x-text="customerName"></span>
+                    <span class="font-semibold text-[#0B1F3A] text-right" x-text="customerName"></span>
                 </div>
 
-                <div class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
+                <div class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
                     <span class="text-slate-500 whitespace-nowrap">Alamat jemput</span>
-                    <span class="font-extrabold text-[#0B1F3A] text-right" x-text="pickupAddress"></span>
+                    <span class="font-semibold text-[#0B1F3A] text-right" x-text="pickupAddress"></span>
                 </div>
 
-                <div class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
+                <div class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
                     <span class="text-slate-500 whitespace-nowrap">WhatsApp</span>
-                    <span class="font-extrabold text-[#0B1F3A] text-right" x-text="customerWhatsapp"></span>
+                    <span class="font-mono font-semibold text-[#0B1F3A] text-right" x-text="customerWhatsapp"></span>
                 </div>
 
-                <div class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
+                <div class="flex justify-between items-start gap-4" :class="notes ? 'pb-2.5 border-b border-slate-200' : ''">
                     <span class="text-slate-500 whitespace-nowrap">Waktu jemput</span>
-                    <span class="font-extrabold text-[#0B1F3A] text-right" x-text="pickupTime"></span>
+                    <span class="font-semibold text-[#0B1F3A] text-right" x-text="pickupTime"></span>
                 </div>
 
-                <div x-show="notes" class="pb-2.5 border-b border-dashed border-slate-300 flex justify-between items-start gap-4">
+                <div x-show="notes" class="flex justify-between items-start gap-4">
                     <span class="text-slate-500 whitespace-nowrap">Catatan</span>
-                    <span class="font-extrabold text-[#0B1F3A] text-right" x-text="notes"></span>
+                    <span class="font-semibold text-[#0B1F3A] text-right" x-text="notes"></span>
                 </div>
             </div>
 
-            <!-- Info Box -->
-            <p class="text-xs text-slate-500 leading-relaxed">
-                Pesanan dikirim lewat WhatsApp ke admin NW Express Laundry. Harga dan jadwal dikonfirmasi di sana.
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Pesanan dikirim lewat WhatsApp ke admin cabang NW Express Laundry. Estimasi berat, tarif akhir, dan jadwal kurir dikonfirmasi langsung di sana.
             </p>
 
-            <!-- Checkbox Terms -->
-            <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#0B1F3A]">
+            <label class="flex items-start gap-2.5 text-xs text-[#0B1F3A]">
                 <input type="checkbox"
                        x-model="agreedTerms"
-                       class="mt-0.5 rounded border-slate-300 text-[#0B1F3A] focus:ring-[#EAB308]">
-                <span>Saya sudah membaca dan menyetujui <span class="font-bold underline text-[#0284C7]">Syarat & Ketentuan</span> yang berlaku.</span>
+                       class="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#0B1F3A]">
+                <span>Saya menyetujui ketentuan layanan penjemputan dan pencucian NW Express Laundry.</span>
             </label>
 
-            <!-- Baris Tombol: Kembali & Kirim lewat WhatsApp -->
             <div class="pt-2 flex items-center gap-3">
                 <button type="button"
-                        @click="step = 2"
-                        class="px-5 py-3.5 rounded-2xl bg-white border border-slate-300 hover:bg-slate-50 text-[#0B1F3A] font-bold text-xs transition-colors">
+                        @click="validationError = ''; step = 2;"
+                        class="px-5 min-h-[48px] rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-[#0B1F3A] font-semibold text-sm transition-colors">
                     Kembali
                 </button>
                 <button type="button"
                         @click="submitOrder()"
                         :disabled="!agreedTerms || isSubmitting"
-                        :class="!agreedTerms || isSubmitting ? 'opacity-50 cursor-not-allowed bg-amber-200' : 'bg-[#EAB308] hover:bg-yellow-400 active:scale-[0.99] shadow-md'"
-                        class="flex-1 py-3.5 rounded-2xl text-[#0B1F3A] font-extrabold text-sm transition-all flex items-center justify-center gap-2">
+                        :class="!agreedTerms || isSubmitting ? 'opacity-50 bg-slate-200 text-slate-500' : 'bg-[#EAB308] hover:bg-yellow-400 text-[#0B1F3A]'"
+                        class="flex-1 min-h-[48px] rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2">
                     <span x-show="!isSubmitting">Kirim lewat WhatsApp</span>
                     <span x-show="isSubmitting">Menyimpan Pesanan...</span>
-                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
                 </button>
             </div>
         </div>
 
     </div>
+
+    @if($isModal)
+        <!-- Popup Konfirmasi Keluar dari Form Pesanan -->
+        <div x-show="showCloseConfirm"
+             x-cloak
+             role="alertdialog"
+             aria-modal="true"
+             aria-labelledby="{{ $id }}-confirm-title"
+             aria-describedby="{{ $id }}-confirm-desc"
+             class="absolute inset-0 z-30 bg-[#0B1F3A]/65 flex items-center justify-center p-4 sm:p-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-4">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0" aria-hidden="true">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                        </svg>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 id="{{ $id }}-confirm-title" class="text-base font-bold text-[#0B1F3A]">
+                            Keluar dari form pesanan?
+                        </h3>
+                        <p id="{{ $id }}-confirm-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Data yang sudah Anda isi akan hilang jika Anda keluar sekarang.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-col-reverse sm:flex-row gap-2.5">
+                    <button type="button"
+                            @click="confirmCloseModal()"
+                            class="flex-1 min-h-[44px] px-4 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs sm:text-sm transition-colors">
+                        Ya, Keluar
+                    </button>
+                    <button type="button"
+                            @click="showCloseConfirm = false"
+                            class="flex-1 min-h-[44px] px-4 rounded-xl bg-[#0B1F3A] hover:bg-[#132E54] text-white font-semibold text-xs sm:text-sm transition-colors">
+                        Lanjutkan Mengisi
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

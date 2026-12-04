@@ -14,9 +14,9 @@
                 </svg>
             </div>
 
-            <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 mb-3">
+            <p class="text-xs font-semibold text-[#15803D] mb-1.5">
                 Pesanan Berhasil Dibuat
-            </span>
+            </p>
 
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0F172A] mb-2">
                 Terima Kasih, {{ $order->customer_name }}!

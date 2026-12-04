@@ -9,14 +9,14 @@
         
         <!-- Header -->
         <div class="text-center max-w-3xl mx-auto mb-12">
-            <span class="text-xs font-bold uppercase tracking-wider text-[#0B2545] bg-[#0B2545]/10 px-3.5 py-1 rounded-full">
+            <p class="text-xs font-semibold text-slate-500 mb-1.5">
                 Katalog Lengkap
-            </span>
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] mt-3">
-                Layanan & Tarif Harga NWlaundry
+            </p>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
+                Layanan &amp; Tarif Harga NW Express Laundry
             </h1>
-            <p class="text-sm text-[#64748B] mt-2">
-                Pilih dari 9 spesialisasi layanan pencucian kami. Seluruh layanan diproses menggunakan mesin modern dan deterjen ramah serat dengan jaminan garansi cuci ulang.
+            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">
+                Pilih dari spesialisasi layanan pencucian kami. Seluruh layanan diproses menggunakan mesin modern dan deterjen ramah serat.
             </p>
         </div>
 
@@ -77,7 +77,7 @@
                     Pesan Antar-Jemput Sekarang
                 </a>
                 <a href="{{ route('outlets.index') }}" class="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold text-sm rounded-xl transition-all">
-                    Lihat Peta 5 Outlet
+                    Lihat Peta 6 Outlet
                 </a>
             </div>
         </div>

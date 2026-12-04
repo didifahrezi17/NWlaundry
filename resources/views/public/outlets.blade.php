@@ -9,27 +9,24 @@
         
         <!-- Header -->
         <div class="text-center max-w-3xl mx-auto mb-10">
-            <span class="text-xs font-bold uppercase tracking-wider text-[#0B2545] bg-[#0B2545]/10 px-3.5 py-1 rounded-full">
+            <p class="text-xs font-semibold text-slate-500 mb-1.5">
                 Jaringan Outlet Resmi Pekanbaru
-            </span>
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] mt-3">
+            </p>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
                 6 Cabang Outlet NW Express Laundry
             </h1>
-            <p class="text-sm text-[#64748B] mt-2 leading-relaxed">
-                BERSIH, RAPI, WANGI & CEPAT, KAMI SOLUSINYA! Seluruh cabang dilengkapi mesin industri, standar 1 customer 1 mesin, buka setiap hari pukul <strong>08.00–21.00 WIB</strong>, serta melayani <strong>Gratis Antar Jemput radius 4 km</strong>.
+            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed">
+                Seluruh cabang dilengkapi mesin industri, standar 1 customer 1 mesin, buka setiap hari pukul <strong class="text-[#0F172A]">08.00-21.00 WIB</strong>, serta melayani <strong class="text-[#0F172A]">Gratis Antar Jemput radius 4 km</strong>.
             </p>
 
-            <!-- Hotline Antar Jemput Banner -->
-            <div class="mt-6 inline-flex flex-wrap items-center justify-center gap-3 p-2 px-4 rounded-2xl bg-white border border-stone-200 shadow-sm text-xs text-slate-700">
-                <span class="flex items-center gap-1.5 font-bold text-[#0B2545]">
-                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
-                    </svg>
-                    Hotline Antar Jemput: <span class="font-mono text-emerald-700">0852-7413-2311</span>
+            <!-- Hotline Antar Jemput -->
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm text-slate-700">
+                <span class="font-semibold text-[#0B1F3A]">
+                    Hotline Antar Jemput: <span class="font-mono text-[#15803D]">0852-7413-2311</span>
                 </span>
                 <span class="text-slate-300 hidden sm:inline">&bull;</span>
-                <a href="https://wa.me/6285274132311?text=Halo%20NW%20Express%20Laundry,%20saya%20ingin%20memesan%20layanan%20antar%20jemput." target="_blank" rel="noopener" class="font-bold text-emerald-600 hover:text-emerald-700 underline">
-                    Chat WhatsApp Sekarang &rarr;
+                <a href="https://wa.me/6285274132311?text=Halo%20NW%20Express%20Laundry,%20saya%20ingin%20memesan%20layanan%20antar%20jemput." target="_blank" rel="noopener" class="font-semibold text-[#15803D] hover:underline">
+                    Chat WhatsApp Sekarang
                 </a>
             </div>
         </div>
@@ -105,13 +102,13 @@
 
                     const popupContent = `
                         <div style="font-family: 'Plus Jakarta Sans', sans-serif; width: 260px; padding: 14px;">
-                            <span style="background: #EAB308; color: #0F172A; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;">Outlet Resmi</span>
-                            <h4 style="font-size: 14px; font-weight: 800; color: #0B2545; margin: 6px 0 4px 0;">${outlet.name}</h4>
+                            <div style="font-size: 11px; font-weight: 600; color: #64748B;">Outlet Resmi</div>
+                            <h4 style="font-size: 14px; font-weight: 800; color: #0B1F3A; margin: 4px 0 4px 0;">${outlet.name}</h4>
                             <p style="font-size: 11px; color: #64748B; margin: 0 0 6px 0; line-height: 1.4;">${outlet.address}</p>
-                            <div style="font-size: 11px; color: #0F172A; font-weight: 600; margin-bottom: 10px;">🕒 ${outlet.opening_hours}</div>
+                            <div style="font-size: 11px; color: #0F172A; font-weight: 600; margin-bottom: 10px;">Buka: ${outlet.opening_hours}</div>
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                                <a href="${waUrl}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; background: #15803D; color: white; padding: 6px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none;">Chat WA</a>
-                                <a href="${directionsUrl}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; background: #0B2545; color: white; padding: 6px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none;">Rute Peta</a>
+                                <a href="${waUrl}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; background: #15803D; color: white; padding: 8px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none;">Chat WA</a>
+                                <a href="${directionsUrl}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; background: #0B1F3A; color: white; padding: 8px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none;">Rute Peta</a>
                             </div>
                         </div>
                     `;

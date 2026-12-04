@@ -5,39 +5,33 @@
     $waUrl = "https://wa.me/{$outlet->formatted_whatsapp}?text=Halo%20{$outlet->name},%20saya%20ingin%20bertanya%20layanan%20laundry.";
 @endphp
 
-<div class="outlet-card bg-white rounded-3xl border border-[#E7E5E4] overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+<div class="outlet-card bg-white rounded-2xl border border-slate-200 overflow-hidden transition-colors hover:border-slate-300 flex flex-col justify-between"
      data-outlet-id="{{ $outlet->id }}"
      data-outlet-name="{{ $outlet->name }}"
      data-lat="{{ $outlet->latitude }}"
      data-lng="{{ $outlet->longitude }}">
     
     <div>
-        <!-- Photo or Elegant Placeholder -->
-        <div class="relative h-48 w-full overflow-hidden bg-stone-100">
+        <!-- Photo or Clean Placeholder -->
+        <div class="relative h-48 w-full overflow-hidden bg-slate-100">
             @if ($outlet->image_url)
-                <img src="{{ $outlet->image_url }}" alt="{{ $outlet->name }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy">
+                <img src="{{ $outlet->image_url }}" alt="{{ $outlet->name }}" width="600" height="360" class="w-full h-full object-cover" loading="lazy">
             @else
-                <div class="w-full h-full bg-gradient-to-br from-[#0B1F3A] to-[#123663] flex flex-col items-center justify-center p-4 text-center select-none">
-                    <div class="w-12 h-12 rounded-2xl bg-white/10 border border-[#EAB308]/30 flex items-center justify-center text-[#EAB308] mb-2 shadow-xs">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                        </svg>
-                    </div>
-                    <span class="text-xs font-black text-white tracking-tight line-clamp-1">NW Express Laundry</span>
-                    <span class="text-[10px] font-bold text-[#EAB308] mt-0.5">{{ str_replace('NW Express Laundry — ', '', $outlet->name) }}</span>
+                <div class="w-full h-full bg-[#0B1F3A] flex flex-col items-center justify-center p-4 text-center select-none">
+                    <span class="text-xs font-bold text-white tracking-tight line-clamp-1">NW Express Laundry</span>
+                    <span class="text-xs font-medium text-slate-300 mt-1">{{ str_replace(['NW Express Laundry — ', 'NW Express Laundry - '], '', $outlet->name) }}</span>
                 </div>
             @endif
-            <span class="absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-bold bg-[#16A34A] text-white shadow-xs flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                Buka
-            </span>
         </div>
 
         <!-- Info -->
         <div class="p-6 space-y-3">
-            <h3 class="text-lg font-bold text-[#0B2545] leading-snug">
-                {{ $outlet->name }}
-            </h3>
+            <div class="flex items-start justify-between gap-2">
+                <h3 class="text-lg font-bold text-[#0B1F3A] leading-snug">
+                    {{ $outlet->name }}
+                </h3>
+                <span class="text-xs font-semibold text-[#15803D] shrink-0">Buka</span>
+            </div>
 
             <div class="space-y-2 text-xs text-[#64748B]">
                 <div class="flex items-start gap-2.5">

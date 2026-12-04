@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) ?: 'id' }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'NW Express Laundry - Bersih, Rapi, Wangi & Cepat, Kami Solusinya!')</title>
-    <meta name="description" content="@yield('meta_description', 'Layanan laundry kiloan dan satuan premium di 6 cabang resmi Pekanbaru dengan fasilitas antar-jemput gratis radius 4 km.')">
+    <meta name="description" content="@yield('meta_description', 'Layanan laundry kiloan dan satuan profesional di 6 cabang resmi Pekanbaru dengan fasilitas antar-jemput gratis radius 4 km.')">
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
-    <!-- Google Fonts: Plus Jakarta Sans -->
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Leaflet.js CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
@@ -22,55 +22,58 @@
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
 
+    <!-- Leaflet JS (deferred to prevent render blocking) -->
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
     <!-- Compiled CSS & JS via Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    <!-- Pure CSS Scroll Reveal Animation -->
+    <!-- Subtle Scroll Reveal -->
     <style>
         .reveal-on-scroll {
             opacity: 0;
-            transform: translateY(24px);
-            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-            will-change: opacity, transform;
+            transform: translateY(14px);
+            transition: opacity 0.35s ease-out, transform 0.35s ease-out;
         }
         .reveal-on-scroll.is-revealed {
             opacity: 1;
             transform: translateY(0);
         }
-        .stagger-1 { transition-delay: 100ms; }
-        .stagger-2 { transition-delay: 200ms; }
-        .stagger-3 { transition-delay: 300ms; }
-        .stagger-4 { transition-delay: 400ms; }
-        .stagger-5 { transition-delay: 500ms; }
-        .stagger-6 { transition-delay: 600ms; }
+        .stagger-1 { transition-delay: 50ms; }
+        .stagger-2 { transition-delay: 100ms; }
+        .stagger-3 { transition-delay: 150ms; }
+        .stagger-4 { transition-delay: 200ms; }
     </style>
 
     @stack('styles')
 </head>
 <body class="bg-[#FFFFFF] text-[#0B1F3A] antialiased min-h-screen flex flex-col font-sans selection:bg-[#EAB308] selection:text-[#0B1F3A]">
 
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#0B1F3A] focus:text-white focus:rounded-lg focus:text-sm focus:font-semibold">
+        Lewati ke konten utama
+    </a>
+
     <!-- Header / Navbar Sticky -->
     <x-navbar :profile="$profile ?? null" />
 
     <!-- Main Content -->
-    <main class="flex-grow pt-20">
+    <main id="main-content" class="flex-grow pt-20">
         @yield('content')
     </main>
 
     <!-- Footer -->
     <x-footer :profile="$profile ?? null" :outlets="$outlets ?? collect()" />
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-
     <!-- Pop-up Modal Form Order 3-Step -->
     <div id="orderModal"
-         class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 backdrop-blur-xs transition-opacity duration-300"
+         class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#0B1F3A]/65 transition-opacity duration-200"
          aria-modal="true"
          role="dialog"
-         onclick="if(event.target === this) closeOrderModal()">
-        <div class="min-h-screen px-4 py-8 flex items-center justify-center">
-            <div class="relative w-full max-w-xl animate-fade-in" onclick="event.stopPropagation()">
+         aria-label="Form Pemesanan Antar Jemput"
+         onclick="if(event.target === this) requestCloseOrderModal()">
+        <div class="min-h-screen px-4 py-8 flex items-center justify-center"
+             onclick="if(event.target === this) requestCloseOrderModal()">
+            <div class="relative w-full max-w-xl" onclick="event.stopPropagation()">
                 <x-order-form :outlets="$outlets ?? collect()" :isModal="true" id="modal-order-form-component" />
             </div>
         </div>
@@ -84,15 +87,19 @@
                 modal.classList.remove('hidden');
                 document.body.style.overflow = 'hidden';
 
-                if (outletId || serviceName) {
-                    window.dispatchEvent(new CustomEvent('open-order-form', {
-                        detail: { outletId, serviceName, speed }
-                    }));
-                }
+                window.dispatchEvent(new CustomEvent('open-order-form', {
+                    detail: { outletId, serviceName, speed }
+                }));
             }
         }
 
-        function closeOrderModal() {
+        function requestCloseOrderModal() {
+            const modal = document.getElementById('orderModal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            window.dispatchEvent(new CustomEvent('request-close-order-modal'));
+        }
+
+        function forceCloseOrderModal() {
             const modal = document.getElementById('orderModal');
             if (modal) {
                 modal.classList.add('hidden');
@@ -100,13 +107,22 @@
             }
         }
 
-        // Close modal on Escape key
+        // Backward-compatible alias routes through confirmation popup
+        function closeOrderModal() {
+            requestCloseOrderModal();
+        }
+
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeOrderModal();
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('orderModal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    requestCloseOrderModal();
+                }
+            }
         });
     </script>
 
-    <!-- Scroll Reveal Observer (Pure JS, zero external dependencies) -->
+    <!-- Scroll Reveal Observer -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if ('IntersectionObserver' in window) {
@@ -118,8 +134,8 @@
                         }
                     });
                 }, {
-                    threshold: 0.12,
-                    rootMargin: '0px 0px -40px 0px'
+                    threshold: 0.08,
+                    rootMargin: '0px 0px -24px 0px'
                 });
 
                 document.querySelectorAll('.reveal-on-scroll').forEach(el => {

@@ -14,7 +14,7 @@
     };
 @endphp
 
-<div class="service-card group bg-white rounded-3xl border border-[#E7E5E4] overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+<div class="service-card group bg-white rounded-2xl border border-slate-200 overflow-hidden transition-colors hover:border-slate-300 flex flex-col justify-between"
      data-category="{{ $service->category?->slug }}"
      data-service-id="{{ $service->id }}"
      data-service-name="{{ $service->name }}"
@@ -25,26 +25,18 @@
      data-price-kilat="{{ $kilatPrice?->price ?? 0 }}">
     
     <div>
-        <!-- Image & Category Tag -->
-        <div class="relative h-48 w-full overflow-hidden bg-stone-100">
-            <img src="{{ $service->image_url }}" alt="{{ $service->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
-            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-            
-            <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/90 backdrop-blur-md text-[#0B2545] shadow-xs">
-                {{ $service->category?->name ?? 'Layanan' }}
-            </span>
-            
-            <div class="absolute bottom-3 left-3 right-3 text-white">
-                <span class="text-[11px] text-white/80 block">Satuan Perhitungan:</span>
-                <span class="text-xs font-bold uppercase tracking-wider bg-[#EAB308] text-[#0F172A] px-2 py-0.5 rounded-md inline-block">
-                    / {{ $service->unit }}
-                </span>
-            </div>
+        <!-- Image -->
+        <div class="relative h-48 w-full overflow-hidden bg-slate-100">
+            <img src="{{ $service->image_url }}" alt="{{ $service->name }}" width="600" height="360" class="w-full h-full object-cover" loading="lazy">
         </div>
 
         <!-- Body -->
         <div class="p-6">
-            <h3 class="text-lg font-bold text-[#0F172A] group-hover:text-[#0B2545] transition-colors mb-2">
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-500 font-medium mb-1.5">
+                <span>{{ $service->category?->name ?? 'Layanan' }}</span>
+                <span class="font-mono">/ {{ $service->unit }}</span>
+            </div>
+            <h3 class="text-lg font-bold text-[#0F172A] mb-2">
                 {{ $service->name }}
             </h3>
             <p class="text-xs text-[#64748B] leading-relaxed line-clamp-3 mb-4">
