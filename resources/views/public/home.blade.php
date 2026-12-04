@@ -80,12 +80,15 @@
                 <!-- Kolom Kanan: Media Card Arsitektural -->
                 <div class="lg:col-span-6 reveal-on-scroll stagger-2">
                     <div class="rounded-2xl overflow-hidden border border-white/15 bg-[#0F2747]">
-                        <img src="https://images.unsplash.com/photo-1545173168-9f1947eebb7f?auto=format&fit=crop&w=1200&q=85"
-                             alt="Mesin Cuci Laundry Komersial NW Express Laundry"
-                             width="1200"
-                             height="800"
-                             fetchpriority="high"
-                             class="w-full h-[280px] sm:h-[360px] lg:h-[400px] object-cover">
+                        <div class="relative overflow-hidden">
+                            <img src="{{ asset('images/hero-handuk.jpg') }}"
+                                 alt="Tumpukan handuk katun putih dan krem bersih serta rapi hasil cucian NW Express Laundry"
+                                 width="1200"
+                                 height="800"
+                                 fetchpriority="high"
+                                 class="w-full h-[280px] sm:h-[360px] lg:h-[400px] object-cover object-center">
+                            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1F3A]/45 via-transparent to-transparent" aria-hidden="true"></div>
+                        </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 border-t border-white/10">
                             <div class="px-5 py-4">

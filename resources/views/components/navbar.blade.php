@@ -6,7 +6,7 @@
     $isOutlets = request()->routeIs('outlets.*');
 @endphp
 
-<header id="main-navbar" class="fixed top-0 left-0 right-0 z-[45] w-full">
+<header id="main-navbar" class="fixed top-0 left-0 right-0 z-50 w-full">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="relative flex items-center justify-between h-20">
             <!-- Brand Logo -->
@@ -96,7 +96,7 @@
         if (!navbar) return;
 
         function updateNavbarOnScroll() {
-            if (window.scrollY > 10) {
+            if (window.scrollY > 8) {
                 navbar.classList.add('is-scrolled');
             } else {
                 navbar.classList.remove('is-scrolled');
