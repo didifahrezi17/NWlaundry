@@ -15,9 +15,20 @@ class AdminMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         if (!Auth::guard('admin')->check()) {
-            return redirect()->route('admin.login')->with('error', 'Silakan login terlebih dahulu untuk mengakses panel admin.');
+            return redirect()
+                ->route('admin.login')
+                ->with('error', 'Silakan login terlebih dahulu untuk mengakses panel admin.')
+                ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+                ->header('Pragma', 'no-cache')
+                ->header('Expires', 'Sat, 01 Jan 1990 00:00:00 GMT');
         }
 
-        return $next($request);
+        $response = $next($request);
+
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', 'Sat, 01 Jan 1990 00:00:00 GMT');
+
+        return $response;
     }
 }

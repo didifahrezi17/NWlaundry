@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
 
     <title>@yield('title', 'Admin Dashboard - NW Express Laundry')</title>
 
@@ -252,6 +255,17 @@
                 backdrop.classList.add('hidden');
             }
         }
+
+        window.addEventListener('pageshow', function (event) {
+            const navEntries = window.performance && window.performance.getEntriesByType
+                ? window.performance.getEntriesByType('navigation')
+                : [];
+            const isBackForward = event.persisted || (navEntries.length > 0 && navEntries[0].type === 'back_forward');
+            if (isBackForward) {
+                document.documentElement.style.visibility = 'hidden';
+                window.location.reload();
+            }
+        });
     </script>
 
     @stack('scripts')

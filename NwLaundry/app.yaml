@@ -1,0 +1,6 @@
+kind: wasmer.io/App.v0
+name: nw-express-laundry
+package: .
+capabilities:
+  database:
+    engine: mysql

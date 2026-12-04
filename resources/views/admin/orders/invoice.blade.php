@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Invoice - {{ $order->order_code }} | NWlaundry</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -133,5 +136,17 @@
 
     </div>
 
+    <script>
+        window.addEventListener('pageshow', function (event) {
+            const navEntries = window.performance && window.performance.getEntriesByType
+                ? window.performance.getEntriesByType('navigation')
+                : [];
+            const isBackForward = event.persisted || (navEntries.length > 0 && navEntries[0].type === 'back_forward');
+            if (isBackForward) {
+                document.documentElement.style.visibility = 'hidden';
+                window.location.reload();
+            }
+        });
+    </script>
 </body>
 </html>

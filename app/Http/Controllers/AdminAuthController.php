@@ -12,14 +12,22 @@ class AdminAuthController extends Controller
     {
         if (Auth::guard('admin')->check()) {
             $admin = Auth::guard('admin')->user();
-            if ($admin->isOutletAdmin()) {
-                return redirect()->route('admin.orders.index');
-            }
-            return redirect()->route('admin.dashboard');
+            $targetRoute = $admin->isOutletAdmin() ? 'admin.orders.index' : 'admin.dashboard';
+
+            return redirect()
+                ->route($targetRoute)
+                ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+                ->header('Pragma', 'no-cache')
+                ->header('Expires', 'Sat, 01 Jan 1990 00:00:00 GMT');
         }
 
         $profile = BusinessProfile::first();
-        return view('admin.auth.login', compact('profile'));
+
+        return response()
+            ->view('admin.auth.login', compact('profile'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 1990 00:00:00 GMT');
     }
 
     public function login(Request $request)
@@ -57,6 +65,11 @@ class AdminAuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('admin.login')->with('success', 'Anda telah berhasil logout.');
+        return redirect()
+            ->route('admin.login')
+            ->with('success', 'Anda telah berhasil logout.')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 1990 00:00:00 GMT');
     }
 }

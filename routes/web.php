@@ -31,7 +31,11 @@ Route::get('/pesanan/berhasil/{order}', [OrderController::class, 'success'])->na
 |--------------------------------------------------------------------------
 */
 Route::get('/admin', function () {
-    return redirect()->route('admin.login');
+    return redirect()
+        ->route('admin.login')
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+        ->header('Pragma', 'no-cache')
+        ->header('Expires', 'Sat, 01 Jan 1990 00:00:00 GMT');
 });
 Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
 Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login.submit');
