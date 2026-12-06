@@ -9,7 +9,7 @@
     <meta name="description" content="@yield('meta_description', 'Layanan laundry kiloan dan satuan profesional di 6 cabang resmi Pekanbaru dengan fasilitas antar-jemput gratis radius 4 km.')">
 
     <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

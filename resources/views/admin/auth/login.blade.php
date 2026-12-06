@@ -9,7 +9,7 @@
     <title>Login Administrator - NW Express Laundry</title>
 
     <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,7 @@
     <div class="w-full max-w-md">
         <!-- Logo & Brand Header -->
         <div class="text-center mb-8 flex flex-col items-center">
-            <x-logo theme="light" height="h-14" class="justify-center mb-2" />
+            <x-logo theme="light" height="h-20" class="justify-center mb-2" />
             <p class="text-xs text-slate-500 font-medium mt-1">Panel Administrasi 6 Cabang Pekanbaru</p>
         </div>
 

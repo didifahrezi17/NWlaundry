@@ -11,7 +11,7 @@
     <title>@yield('title', 'Admin Dashboard - NW Express Laundry')</title>
 
     <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,8 +51,8 @@
         <div>
             <!-- Sidebar Header -->
             <div class="h-20 flex items-center justify-between px-6 border-b border-slate-800/80">
-                <a href="{{ $isOutletAdmin ? route('admin.orders.index') : route('admin.dashboard') }}" class="flex items-center gap-3">
-                    <x-logo theme="dark" height="h-9" />
+                <a href="{{ $isOutletAdmin ? route('admin.orders.index') : route('admin.dashboard') }}" class="flex items-center">
+                    <x-logo theme="dark" height="h-10" />
                 </a>
                 <button type="button" onclick="toggleSidebar()" class="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

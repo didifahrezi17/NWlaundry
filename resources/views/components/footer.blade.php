@@ -13,8 +13,8 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 mb-12">
             <!-- Brand & Info -->
             <div class="lg:col-span-5 space-y-4">
-                <a href="{{ $isHome ? '#beranda' : route('home') }}" class="inline-block rounded-lg">
-                    <x-logo theme="dark" height="h-10" />
+                <a href="{{ $isHome ? '#beranda' : route('home') }}" class="inline-block rounded-xl">
+                    <x-logo theme="dark" height="h-12" />
                 </a>
                 <p class="text-sm text-slate-300 leading-relaxed max-w-md">
                     NW Express Laundry menyediakan layanan pencucian pakaian dan perlengkapan rumah tangga dengan standar bersih, rapi, wangi, serta antar-jemput praktis di Pekanbaru.

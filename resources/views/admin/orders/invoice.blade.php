@@ -40,11 +40,8 @@
         <!-- Invoice Header -->
         <div class="flex flex-col sm:flex-row justify-between items-start gap-6 pb-8 border-b-2 border-stone-200">
             <div class="space-y-1">
-                <div class="flex items-center gap-2.5 mb-2">
-                    <div class="w-9 h-9 rounded-xl bg-[#0B2545] text-white flex items-center justify-center font-black text-sm">
-                        <span class="text-[#EAB308]">NW</span>
-                    </div>
-                    <span class="text-2xl font-black text-[#0B2545] tracking-tight">NWlaundry</span>
+                <div class="mb-2">
+                    <x-logo theme="light" height="h-14" />
                 </div>
                 <p class="text-xs text-slate-500">{{ $order->outlet_name_snapshot }}</p>
                 <p class="text-xs text-slate-500">{{ $order->outlet?->address ?? $profile?->business_address }}</p>

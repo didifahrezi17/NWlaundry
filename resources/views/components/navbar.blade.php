@@ -10,8 +10,8 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="relative flex items-center justify-between h-20">
             <!-- Brand Logo -->
-            <a href="{{ $isHome ? '#beranda' : route('home') }}" class="flex items-center gap-3 rounded-lg" title="NW Express Laundry">
-                <x-logo theme="light" height="h-10" />
+            <a href="{{ $isHome ? '#beranda' : route('home') }}" class="flex items-center rounded-lg" title="NW Express Laundry">
+                <x-logo theme="light" height="h-12 sm:h-14" />
             </a>
 
             <!-- Desktop Navigation Links (Centered) -->
