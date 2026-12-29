@@ -76,7 +76,7 @@
                         </div>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Estimasi Durasi</label>
-                            <input type="text" name="prices[reguler][duration]" value="{{ old('prices.reguler.duration', '2-3 Hari') }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs">
+                            <input type="text" name="prices[reguler][duration]" value="{{ old('prices.reguler.duration', '3 Hari') }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs">
                         </div>
                     </div>
 
@@ -102,20 +102,20 @@
                         </div>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Estimasi Durasi</label>
-                            <input type="text" name="prices[express][duration]" value="{{ old('prices.express.duration', '8 Jam') }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs">
+                            <input type="text" name="prices[express][duration]" value="{{ old('prices.express.duration', '6 Jam') }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs">
                         </div>
                     </div>
 
-                    <!-- Kilat -->
+                    <!-- Quick / Kilat -->
                     <div class="bg-white p-4 rounded-xl border border-stone-200 space-y-2">
-                        <span class="text-xs font-bold text-amber-700 block">4. Tarif Kilat</span>
+                        <span class="text-xs font-bold text-amber-700 block">4. Tarif Quick (Kilat)</span>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Harga (Rp)</label>
                             <input type="number" step="1" min="0" name="prices[kilat][price]" value="{{ old('prices.kilat.price', 16000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
                         </div>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Estimasi Durasi</label>
-                            <input type="text" name="prices[kilat][duration]" value="{{ old('prices.kilat.duration', '4 Jam') }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs">
+                            <input type="text" name="prices[kilat][duration]" value="{{ old('prices.kilat.duration', '3 Jam') }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs">
                         </div>
                     </div>
                 </div>

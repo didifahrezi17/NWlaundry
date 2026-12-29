@@ -28,8 +28,8 @@
                     Kategori Layanan:
                 </label>
                 <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('services.index') }}" class="px-4 py-2 rounded-xl text-xs font-bold transition-all {{ empty($selectedCategory) ? 'bg-[#0B2545] text-white shadow-xs' : 'bg-stone-100 text-slate-700 hover:bg-stone-200' }}">
-                        Semua Kategori ({{ $services->count() }})
+                    <a href="{{ route('services.index', ['kecepatan' => $speedType]) }}" class="px-4 py-2 rounded-xl text-xs font-bold transition-all {{ empty($selectedCategory) ? 'bg-[#0B2545] text-white shadow-xs' : 'bg-stone-100 text-slate-700 hover:bg-stone-200' }}">
+                        Semua Kategori ({{ $totalActiveServices ?? $services->count() }})
                     </a>
                     @foreach ($categories as $cat)
                         <a href="{{ route('services.index', ['kategori' => $cat->slug, 'kecepatan' => $speedType]) }}" class="px-4 py-2 rounded-xl text-xs font-bold transition-all {{ $selectedCategory == $cat->slug ? 'bg-[#0B2545] text-white shadow-xs' : 'bg-stone-100 text-slate-700 hover:bg-stone-200' }}">
@@ -45,7 +45,7 @@
                     Pilihan Kecepatan:
                 </label>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    @foreach (['reguler' => ['title' => 'Reguler', 'sub' => '2-3 Hari'], 'one_day' => ['title' => 'One Day', 'sub' => '24 Jam'], 'express' => ['title' => 'Express', 'sub' => '8 Jam'], 'kilat' => ['title' => 'Kilat', 'sub' => '4 Jam']] as $key => $info)
+                    @foreach (['reguler' => ['title' => 'Reguler', 'sub' => '3 Hari'], 'one_day' => ['title' => 'One Day', 'sub' => '24 Jam'], 'express' => ['title' => 'Express', 'sub' => '6 Jam'], 'kilat' => ['title' => 'Quick', 'sub' => '3 Jam']] as $key => $info)
                         <a href="{{ route('services.index', ['kategori' => $selectedCategory, 'kecepatan' => $key]) }}" class="p-3 rounded-2xl transition-all {{ $speedType == $key ? 'border-2 border-[#EAB308] bg-yellow-50/50 shadow-xs' : 'border border-stone-200 bg-white hover:bg-stone-50' }}">
                             <span class="block text-xs font-bold text-[#0B2545]">{{ $info['title'] }}</span>
                             <span class="block text-[11px] text-slate-500">{{ $info['sub'] }}</span>

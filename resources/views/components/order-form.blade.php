@@ -611,6 +611,13 @@
 
             <!-- Service Selector Box -->
             <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-3.5">
+                <template x-if="services.length === 0">
+                    <div class="bg-white border border-dashed border-slate-300 rounded-xl p-4 text-center space-y-1">
+                        <p class="text-xs font-bold text-[#0B1F3A]">Belum ada layanan aktif tersedia</p>
+                        <p class="text-[11px] text-slate-500">Anda tetap dapat menuliskan kebutuhan cucian pada kolom "Item lain" di bawah.</p>
+                    </div>
+                </template>
+                <div x-show="services.length > 0" class="space-y-3.5">
                 <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 rounded-xl text-xs font-semibold">
                     <button type="button"
                             @click="switchTab('kiloan')"
@@ -682,6 +689,7 @@
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
                     <span>Masukkan ke keranjang</span>
                 </button>
+                </div>
             </div>
 
             <!-- Item Lain -->

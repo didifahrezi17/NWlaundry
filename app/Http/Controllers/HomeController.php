@@ -27,11 +27,79 @@ class HomeController extends Controller
         $outlets = Outlet::active()->get();
         $promos = Promo::active()->get();
         $categories = ServiceCategory::with(['services' => function ($q) {
-            $q->active()->with('prices');
-        }])->get();
+            $q->active()->with('prices')->orderBy('id');
+        }])->orderBy('id')->get();
 
-        $allActiveServices = Service::active()->with(['category', 'prices'])->get();
+        $allActiveServices = Service::active()->with(['category', 'prices'])->orderBy('id')->get();
 
-        return view('public.home', compact('profile', 'outlets', 'promos', 'categories', 'allActiveServices'));
+        $activeCategories = $categories
+            ->filter(fn ($cat) => $cat->services->isNotEmpty())
+            ->values();
+
+        $pricingCategories = $activeCategories
+            ->map(function ($cat) {
+                $speeds = ['reguler', 'one_day', 'express', 'kilat'];
+                $pricesBySpeed = [];
+
+                foreach ($speeds as $speed) {
+                    $pricesBySpeed[$speed] = $cat->services->map(function ($srv) use ($speed) {
+                        $priceObj = $srv->prices->firstWhere('speed_type', $speed)
+                            ?? ($speed === 'kilat' ? $srv->prices->firstWhere('speed_type', 'quick') : null);
+
+                        return [
+                            'id' => (int) $srv->id,
+                            'name' => $srv->name,
+                            'unit' => $srv->unit,
+                            'price_raw' => $priceObj ? (float) $priceObj->price : null,
+                            'price' => $priceObj
+                                ? 'Rp' . number_format($priceObj->price, 0, ',', '.') . '/' . $srv->unit
+                                : '-',
+                            'duration' => $priceObj?->estimated_duration,
+                        ];
+                    })->values()->all();
+                }
+
+                return [
+                    'id' => (int) $cat->id,
+                    'slug' => $cat->slug,
+                    'name' => $cat->name,
+                    'description' => $cat->description,
+                    'prices' => $pricesBySpeed,
+                ];
+            })
+            ->values();
+
+        $kiloanRegulerPrices = $allActiveServices
+            ->filter(fn ($s) => strtolower($s->unit) === 'kg')
+            ->map(fn ($s) => $s->prices->firstWhere('speed_type', 'reguler')?->price)
+            ->filter(fn ($p) => $p !== null && $p > 0);
+
+        if ($kiloanRegulerPrices->isNotEmpty()) {
+            $startingPriceLabel = 'Mulai Rp' . number_format($kiloanRegulerPrices->min(), 0, ',', '.') . '/kg';
+        } else {
+            $cheapestService = $allActiveServices
+                ->map(fn ($s) => [
+                    'price' => $s->prices->firstWhere('speed_type', 'reguler')?->price ?? $s->prices->min('price'),
+                    'unit' => $s->unit,
+                ])
+                ->filter(fn ($item) => $item['price'] !== null && $item['price'] > 0)
+                ->sortBy('price')
+                ->first();
+
+            $startingPriceLabel = $cheapestService
+                ? 'Mulai Rp' . number_format($cheapestService['price'], 0, ',', '.') . '/' . $cheapestService['unit']
+                : 'Tarif Transparan';
+        }
+
+        return view('public.home', compact(
+            'profile',
+            'outlets',
+            'promos',
+            'categories',
+            'activeCategories',
+            'allActiveServices',
+            'pricingCategories',
+            'startingPriceLabel'
+        ));
     }
 }

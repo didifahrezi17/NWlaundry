@@ -4,12 +4,6 @@
 
 @section('content')
 
-    @php
-        $srvDaily = $allActiveServices->first(fn($s) => str_contains(strtolower($s->name), 'kiloan')) ?? $allActiveServices->firstWhere('id', 1);
-        $srvPremium = $allActiveServices->first(fn($s) => str_contains(strtolower($s->name), 'satuan')) ?? $allActiveServices->firstWhere('id', 2);
-        $srvHousehold = $allActiveServices->first(fn($s) => str_contains(strtolower($s->name), 'bedding') || str_contains(strtolower($s->name), 'home')) ?? $allActiveServices->firstWhere('id', 3);
-    @endphp
-
     <!-- ============================================================== -->
     <!-- 1. HERO SECTION (#beranda) - Architectural Split Editorial     -->
     <!-- ============================================================== -->
@@ -235,7 +229,7 @@
                     <div class="bg-[#F8FAFC] p-6 rounded-2xl border border-slate-200 flex flex-col justify-between reveal-on-scroll stagger-1">
                         <div>
                             <span class="font-mono text-xs font-semibold text-slate-400">01</span>
-                            <h3 class="text-base font-bold text-[#0B1F3A] mt-2 mb-2">Mulai Rp5.000/kg</h3>
+                            <h3 class="text-base font-bold text-[#0B1F3A] mt-2 mb-2">{{ $startingPriceLabel }}</h3>
                             <p class="text-sm text-slate-600 leading-relaxed">
                                 Tarif cuci kiloan transparan untuk pakaian harian dengan deterjen higienis dan pewangi tahan lama.
                             </p>
@@ -316,123 +310,85 @@
                 </a>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Kartu 1: Daily Kiloan -->
-                <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between reveal-on-scroll stagger-1">
-                    <div>
-                        <div class="h-48 w-full bg-slate-100 overflow-hidden">
-                            @if($srvDaily?->image_url)
-                                <img src="{{ $srvDaily->image_url }}" alt="Daily Kiloan" width="600" height="360" loading="lazy" class="w-full h-full object-cover">
-                            @else
-                                <div class="w-full h-full bg-[#0B1F3A] flex flex-col items-center justify-center p-5 text-center select-none">
-                                    <svg class="w-8 h-8 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <rect x="3" y="3" width="18" height="18" rx="3" stroke-width="1.8" stroke="#FFFFFF"/>
-                                        <circle cx="12" cy="13" r="5" stroke-width="1.8" stroke="#EAB308"/>
-                                        <circle cx="12" cy="13" r="2.2" stroke-width="1.5" stroke="#EAB308"/>
-                                    </svg>
-                                    <span class="text-sm font-bold text-white">Daily Kiloan</span>
-                                    <span class="text-xs text-slate-300 mt-0.5">Pakaian harian keluarga</span>
+            @if ($activeCategories->isNotEmpty())
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    @foreach ($activeCategories as $index => $cat)
+                        @php
+                            $catSlug = strtolower($cat->slug ?? '');
+                            $isKiloanIcon = str_contains($catSlug, 'kiloan') || str_contains(strtolower($cat->name), 'kiloan');
+                            $isBeddingIcon = str_contains($catSlug, 'bedding') || str_contains($catSlug, 'home') || str_contains(strtolower($cat->name), 'bedding') || str_contains(strtolower($cat->name), 'home');
+                            $catImage = $cat->services->first(fn ($s) => !empty($s->image_url))?->image_url;
+                            $firstService = $cat->services->first();
+                            $unitsLabel = $cat->services->pluck('unit')->filter()->unique()->implode(' & ');
+                            $serviceNamesPreview = $cat->services->pluck('name')->implode(', ');
+                        @endphp
+                        <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between reveal-on-scroll stagger-{{ ($index % 3) + 1 }}">
+                            <div>
+                                <div class="h-48 w-full bg-slate-100 overflow-hidden">
+                                    @if($catImage)
+                                        <img src="{{ $catImage }}" alt="{{ $cat->name }}" width="600" height="360" loading="lazy" class="w-full h-full object-cover">
+                                    @else
+                                        <div class="w-full h-full bg-[#0B1F3A] flex flex-col items-center justify-center p-5 text-center select-none">
+                                            @if($isKiloanIcon)
+                                                <svg class="w-8 h-8 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <rect x="3" y="3" width="18" height="18" rx="3" stroke-width="1.8" stroke="#FFFFFF"/>
+                                                    <circle cx="12" cy="13" r="5" stroke-width="1.8" stroke="#EAB308"/>
+                                                    <circle cx="12" cy="13" r="2.2" stroke-width="1.5" stroke="#EAB308"/>
+                                                </svg>
+                                            @elseif($isBeddingIcon)
+                                                <svg class="w-8 h-8 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" stroke="#FFFFFF" d="M3 10V7a2 2 0 012-2h14a2 2 0 012 2v3M3 10v9m18-9v9M3 14h18"/>
+                                                    <rect x="5" y="8" width="5" height="4" rx="1" stroke-width="1.5" stroke="#EAB308"/>
+                                                    <rect x="14" y="8" width="5" height="4" rx="1" stroke-width="1.5" stroke="#EAB308"/>
+                                                </svg>
+                                            @else
+                                                <svg class="w-8 h-8 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" stroke="#FFFFFF" d="M12 4a2 2 0 100-4 2 2 0 000 4v2m-8 6l8-4 8 4-8 12-8-12z"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" stroke="#EAB308" d="M12 13v7"/>
+                                                </svg>
+                                            @endif
+                                            <span class="text-sm font-bold text-white">{{ $cat->name }}</span>
+                                            <span class="text-xs text-slate-300 mt-0.5 line-clamp-1">{{ $serviceNamesPreview }}</span>
+                                        </div>
+                                    @endif
                                 </div>
-                            @endif
-                        </div>
 
-                        <div class="p-6 space-y-2.5">
-                            <div class="flex items-baseline justify-between gap-2">
-                                <h3 class="font-bold text-[#0B1F3A] text-lg">Daily Kiloan</h3>
-                                <span class="text-xs font-mono font-semibold text-slate-500">/kg</span>
-                            </div>
-                            <p class="text-sm text-slate-600 leading-relaxed">
-                                Cuci kering lipat dan cuci kering setrika untuk pakaian harian dengan mesin terpisah, deterjen higienis, dan pelembut tahan lama.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="px-6 pb-6 pt-2">
-                        <button type="button"
-                                onclick="openOrderModal(null, 'Daily Kiloan')"
-                                class="w-full min-h-[44px] rounded-xl bg-[#0B1F3A] hover:bg-[#132E54] text-white font-semibold text-sm transition-colors">
-                            Pilih Layanan
-                        </button>
-                    </div>
-                </article>
-
-                <!-- Kartu 2: Premium Satuan -->
-                <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between reveal-on-scroll stagger-2">
-                    <div>
-                        <div class="h-48 w-full bg-slate-100 overflow-hidden">
-                            @if($srvPremium?->image_url)
-                                <img src="{{ $srvPremium->image_url }}" alt="Premium Satuan" width="600" height="360" loading="lazy" class="w-full h-full object-cover">
-                            @else
-                                <div class="w-full h-full bg-[#0B1F3A] flex flex-col items-center justify-center p-5 text-center select-none">
-                                    <svg class="w-8 h-8 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" stroke="#FFFFFF" d="M12 4a2 2 0 100-4 2 2 0 000 4v2m-8 6l8-4 8 4-8 12-8-12z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" stroke="#EAB308" d="M12 13v7"/>
-                                    </svg>
-                                    <span class="text-sm font-bold text-white">Premium Satuan</span>
-                                    <span class="text-xs text-slate-300 mt-0.5">Jas, kemeja, gamis, dan gaun</span>
+                                <div class="p-6 space-y-2.5">
+                                    <div class="flex items-baseline justify-between gap-2">
+                                        <h3 class="font-bold text-[#0B1F3A] text-lg">{{ $cat->name }}</h3>
+                                        @if($unitsLabel)
+                                            <span class="text-xs font-mono font-semibold text-slate-500 shrink-0">/{{ $unitsLabel }}</span>
+                                        @endif
+                                    </div>
+                                    @if($cat->description)
+                                        <p class="text-sm text-slate-600 leading-relaxed">
+                                            {{ $cat->description }}
+                                        </p>
+                                    @endif
+                                    <p class="text-xs text-slate-500 pt-1">
+                                        Layanan: <span class="font-medium text-slate-700">{{ $serviceNamesPreview }}</span>
+                                    </p>
                                 </div>
-                            @endif
-                        </div>
-
-                        <div class="p-6 space-y-2.5">
-                            <div class="flex items-baseline justify-between gap-2">
-                                <h3 class="font-bold text-[#0B1F3A] text-lg">Premium Satuan</h3>
-                                <span class="text-xs font-mono font-semibold text-slate-500">/pcs</span>
                             </div>
-                            <p class="text-sm text-slate-600 leading-relaxed">
-                                Perawatan wet clean individual per potong untuk kemeja, jas, blazer, gamis, gaun pesta, jaket, dan bahan khusus dengan steam uap presisi.
-                            </p>
-                        </div>
-                    </div>
 
-                    <div class="px-6 pb-6 pt-2">
-                        <button type="button"
-                                onclick="openOrderModal(null, 'Premium Satuan')"
-                                class="w-full min-h-[44px] rounded-xl bg-[#0B1F3A] hover:bg-[#132E54] text-white font-semibold text-sm transition-colors">
-                            Pilih Layanan
-                        </button>
-                    </div>
-                </article>
-
-                <!-- Kartu 3: Home & Bedding -->
-                <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between reveal-on-scroll stagger-3">
-                    <div>
-                        <div class="h-48 w-full bg-slate-100 overflow-hidden">
-                            @if($srvHousehold?->image_url)
-                                <img src="{{ $srvHousehold->image_url }}" alt="Home & Bedding" width="600" height="360" loading="lazy" class="w-full h-full object-cover">
-                            @else
-                                <div class="w-full h-full bg-[#0B1F3A] flex flex-col items-center justify-center p-5 text-center select-none">
-                                    <svg class="w-8 h-8 mb-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" stroke="#FFFFFF" d="M3 10V7a2 2 0 012-2h14a2 2 0 012 2v3M3 10v9m18-9v9M3 14h18"/>
-                                        <rect x="5" y="8" width="5" height="4" rx="1" stroke-width="1.5" stroke="#EAB308"/>
-                                        <rect x="14" y="8" width="5" height="4" rx="1" stroke-width="1.5" stroke="#EAB308"/>
-                                    </svg>
-                                    <span class="text-sm font-bold text-white">Home &amp; Bedding</span>
-                                    <span class="text-xs text-slate-300 mt-0.5">Bed cover, sprei, gorden, dan karpet</span>
-                                </div>
-                            @endif
-                        </div>
-
-                        <div class="p-6 space-y-2.5">
-                            <div class="flex items-baseline justify-between gap-2">
-                                <h3 class="font-bold text-[#0B1F3A] text-lg">Home &amp; Bedding</h3>
-                                <span class="text-xs font-mono font-semibold text-slate-500">/pcs &amp; m&sup2;</span>
+                            <div class="px-6 pb-6 pt-2">
+                                <button type="button"
+                                        onclick="openOrderModal(null, {{ Js::from($firstService?->name ?? $cat->name) }}, 'Reguler (3 Hari)', {{ (int) ($firstService?->id ?? 0) }})"
+                                        class="w-full min-h-[44px] rounded-xl bg-[#0B1F3A] hover:bg-[#132E54] text-white font-semibold text-sm transition-colors">
+                                    Pilih Layanan
+                                </button>
                             </div>
-                            <p class="text-sm text-slate-600 leading-relaxed">
-                                Pencucian higienis untuk bed cover semua ukuran, sprei set, selimut tebal, gorden, dan karpet dengan mesin kapasitas besar.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="px-6 pb-6 pt-2">
-                        <button type="button"
-                                onclick="openOrderModal(null, 'Home & Bedding')"
-                                class="w-full min-h-[44px] rounded-xl bg-[#0B1F3A] hover:bg-[#132E54] text-white font-semibold text-sm transition-colors">
-                            Pilih Layanan
-                        </button>
-                    </div>
-                </article>
-            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @else
+                <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+                    <p class="text-base font-bold text-[#0B1F3A]">Belum Ada Layanan Aktif</p>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto">
+                        Daftar layanan laundry sedang diperbarui. Silakan hubungi cabang terdekat kami melalui WhatsApp untuk informasi layanan.
+                    </p>
+                </div>
+            @endif
         </div>
     </section>
 
@@ -443,94 +399,30 @@
     <section id="harga"
              class="scroll-mt-20 py-16 lg:py-24 bg-white border-b border-slate-200"
              x-data="{
-                activeCategory: 'kiloan',
+                categories: {{ Js::from($pricingCategories) }},
+                activeCategory: {{ Js::from($pricingCategories->first()['slug'] ?? '') }},
                 activeSpeed: 'reguler',
-                prices: {
-                    kiloan: {
-                        reguler: [
-                            { name: 'Cuci Kering Lipat', price: 'Rp5.000/kg' },
-                            { name: 'Cuci Kering Gosok', price: 'Rp8.000/kg' },
-                            { name: 'Setrika Kiloan', price: 'Rp5.000/kg' }
-                        ],
-                        one_day: [
-                            { name: 'Cuci Kering Lipat', price: 'Rp8.000/kg' },
-                            { name: 'Cuci Kering Gosok', price: 'Rp11.000/kg' },
-                            { name: 'Setrika Kiloan', price: 'Rp8.000/kg' }
-                        ],
-                        express: [
-                            { name: 'Cuci Kering Lipat', price: 'Rp12.000/kg' },
-                            { name: 'Cuci Kering Gosok', price: 'Rp15.000/kg' },
-                            { name: 'Setrika Kiloan', price: 'Rp11.000/kg' }
-                        ],
-                        quick: [
-                            { name: 'Cuci Kering Lipat', price: 'Rp16.000/kg' },
-                            { name: 'Cuci Kering Gosok', price: 'Rp20.000/kg' },
-                            { name: 'Setrika Kiloan', price: 'Rp15.000/kg' }
-                        ]
-                    },
-                    satuan: {
-                        reguler: [
-                            { name: 'Kemeja / Kaos', price: 'Rp15.000/pcs' },
-                            { name: 'Jas / Blazer', price: 'Rp35.000/pcs' },
-                            { name: 'Gaun / Dress', price: 'Rp40.000/pcs' },
-                            { name: 'Jaket / Hoodie', price: 'Rp25.000/pcs' }
-                        ],
-                        one_day: [
-                            { name: 'Kemeja / Kaos', price: 'Rp22.000/pcs' },
-                            { name: 'Jas / Blazer', price: 'Rp50.000/pcs' },
-                            { name: 'Gaun / Dress', price: 'Rp60.000/pcs' },
-                            { name: 'Jaket / Hoodie', price: 'Rp35.000/pcs' }
-                        ],
-                        express: [
-                            { name: 'Kemeja / Kaos', price: 'Rp30.000/pcs' },
-                            { name: 'Jas / Blazer', price: 'Rp70.000/pcs' },
-                            { name: 'Gaun / Dress', price: 'Rp80.000/pcs' },
-                            { name: 'Jaket / Hoodie', price: 'Rp50.000/pcs' }
-                        ],
-                        quick: [
-                            { name: 'Kemeja / Kaos', price: 'Rp40.000/pcs' },
-                            { name: 'Jas / Blazer', price: 'Rp90.000/pcs' },
-                            { name: 'Gaun / Dress', price: 'Rp100.000/pcs' },
-                            { name: 'Jaket / Hoodie', price: 'Rp65.000/pcs' }
-                        ]
-                    },
-                    households: {
-                        reguler: [
-                            { name: 'Bed Cover Sedang', price: 'Rp25.000/pcs' },
-                            { name: 'Bed Cover Besar (King)', price: 'Rp35.000/pcs' },
-                            { name: 'Sprei Set & Selimut Tebal', price: 'Rp20.000/pcs' },
-                            { name: 'Gorden & Karpet', price: 'Rp15.000/m2' }
-                        ],
-                        one_day: [
-                            { name: 'Bed Cover Sedang', price: 'Rp35.000/pcs' },
-                            { name: 'Bed Cover Besar (King)', price: 'Rp45.000/pcs' },
-                            { name: 'Sprei Set & Selimut Tebal', price: 'Rp30.000/pcs' },
-                            { name: 'Gorden & Karpet', price: 'Rp25.000/m2' }
-                        ],
-                        express: [
-                            { name: 'Bed Cover Sedang', price: 'Rp45.000/pcs' },
-                            { name: 'Bed Cover Besar (King)', price: 'Rp60.000/pcs' },
-                            { name: 'Sprei Set & Selimut Tebal', price: 'Rp40.000/pcs' },
-                            { name: 'Gorden & Karpet', price: 'Rp35.000/m2' }
-                        ],
-                        quick: [
-                            { name: 'Bed Cover Sedang', price: 'Rp60.000/pcs' },
-                            { name: 'Bed Cover Besar (King)', price: 'Rp80.000/pcs' },
-                            { name: 'Sprei Set & Selimut Tebal', price: 'Rp50.000/pcs' },
-                            { name: 'Gorden & Karpet', price: 'Rp45.000/m2' }
-                        ]
-                    }
+                get currentCategory() {
+                    return this.categories.find(c => c.slug === this.activeCategory) || this.categories[0] || null;
                 },
                 get currentItems() {
-                    return this.prices[this.activeCategory]?.[this.activeSpeed] || [];
+                    return this.currentCategory?.prices?.[this.activeSpeed] || [];
                 },
                 get speedLabel() {
                     return {
                         reguler: 'Reguler (3 Hari)',
                         one_day: 'One Day (24 Jam)',
                         express: 'Express (6 Jam)',
-                        quick: 'Quick (3 Jam)'
-                    }[this.activeSpeed];
+                        kilat: 'Quick (3 Jam)'
+                    }[this.activeSpeed] || 'Reguler (3 Hari)';
+                },
+                orderWithCurrentTariff(item = null) {
+                    const target = item || this.currentItems[0] || null;
+                    if (target) {
+                        openOrderModal(null, target.name, this.speedLabel, target.id);
+                    } else {
+                        openOrderModal();
+                    }
                 }
              }">
 
@@ -547,7 +439,7 @@
                             Pilih Kategori, Lalu Kecepatan
                         </h2>
                         <p class="text-sm text-slate-600 mt-3 leading-relaxed">
-                            Harga transparan dan seragam berlaku di seluruh 6 cabang NW Express Laundry Pekanbaru.
+                            Harga transparan dan seragam berlaku di seluruh {{ $outlets->count() ?: 6 }} cabang NW Express Laundry Pekanbaru.
                         </p>
                     </div>
 
@@ -573,95 +465,90 @@
 
                 <!-- Kolom Kanan: Panel Interaktif Harga -->
                 <div class="lg:col-span-7 bg-[#F8FAFC] rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-6 reveal-on-scroll stagger-1">
-                    <!-- Tab Kategori -->
-                    <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/70 rounded-xl" role="tablist" aria-label="Kategori layanan">
-                        <button type="button"
-                                role="tab"
-                                :aria-selected="activeCategory === 'kiloan'"
-                                @click="activeCategory = 'kiloan'"
-                                :class="activeCategory === 'kiloan' ? 'bg-white text-[#0B1F3A] shadow-2xs font-bold' : 'text-slate-600 hover:text-[#0B1F3A] font-medium'"
-                                class="min-h-[42px] px-2 rounded-lg text-xs sm:text-sm transition-colors">
-                            Daily Kiloan
-                        </button>
-                        <button type="button"
-                                role="tab"
-                                :aria-selected="activeCategory === 'satuan'"
-                                @click="activeCategory = 'satuan'"
-                                :class="activeCategory === 'satuan' ? 'bg-white text-[#0B1F3A] shadow-2xs font-bold' : 'text-slate-600 hover:text-[#0B1F3A] font-medium'"
-                                class="min-h-[42px] px-2 rounded-lg text-xs sm:text-sm transition-colors">
-                            Premium Satuan
-                        </button>
-                        <button type="button"
-                                role="tab"
-                                :aria-selected="activeCategory === 'households'"
-                                @click="activeCategory = 'households'"
-                                :class="activeCategory === 'households' ? 'bg-white text-[#0B1F3A] shadow-2xs font-bold' : 'text-slate-600 hover:text-[#0B1F3A] font-medium'"
-                                class="min-h-[42px] px-2 rounded-lg text-xs sm:text-sm transition-colors">
-                            Home &amp; Bedding
-                        </button>
-                    </div>
-
-                    <!-- Kecepatan Row -->
-                    <div class="space-y-2.5">
-                        <span class="block text-xs font-semibold text-slate-600">Kecepatan pengerjaan</span>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                            <button type="button"
-                                    @click="activeSpeed = 'reguler'"
-                                    :aria-pressed="activeSpeed === 'reguler'"
-                                    :class="activeSpeed === 'reguler' ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'"
-                                    class="px-3 py-2.5 min-h-[48px] rounded-xl border text-xs font-semibold transition-colors text-center">
-                                <div>Reguler</div>
-                                <div class="text-[11px] opacity-80 font-normal">3 Hari</div>
-                            </button>
-                            <button type="button"
-                                    @click="activeSpeed = 'one_day'"
-                                    :aria-pressed="activeSpeed === 'one_day'"
-                                    :class="activeSpeed === 'one_day' ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'"
-                                    class="px-3 py-2.5 min-h-[48px] rounded-xl border text-xs font-semibold transition-colors text-center">
-                                <div>One Day</div>
-                                <div class="text-[11px] opacity-80 font-normal">24 Jam</div>
-                            </button>
-                            <button type="button"
-                                    @click="activeSpeed = 'express'"
-                                    :aria-pressed="activeSpeed === 'express'"
-                                    :class="activeSpeed === 'express' ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'"
-                                    class="px-3 py-2.5 min-h-[48px] rounded-xl border text-xs font-semibold transition-colors text-center">
-                                <div>Express</div>
-                                <div class="text-[11px] opacity-80 font-normal">6 Jam</div>
-                            </button>
-                            <button type="button"
-                                    @click="activeSpeed = 'quick'"
-                                    :aria-pressed="activeSpeed === 'quick'"
-                                    :class="activeSpeed === 'quick' ? 'bg-[#0B1F3A] text-[#EAB308] border-[#0B1F3A]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'"
-                                    class="px-3 py-2.5 min-h-[48px] rounded-xl border text-xs font-semibold transition-colors text-center">
-                                <div>Quick</div>
-                                <div class="text-[11px] opacity-85 font-normal">3 Jam</div>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Price List -->
-                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                        <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-xs">
-                            <span class="font-medium text-slate-500">Daftar tarif</span>
-                            <span class="font-bold text-[#0B1F3A]" x-text="speedLabel"></span>
-                        </div>
-                        <div class="divide-y divide-slate-200 px-4 sm:px-5">
-                            <template x-for="(item, idx) in currentItems" :key="idx">
-                                <div class="py-3.5 flex items-center justify-between gap-4 text-sm">
-                                    <span class="font-semibold text-[#0B1F3A]" x-text="item.name"></span>
-                                    <span class="font-bold text-[#0B1F3A] font-mono font-tabular" x-text="item.price"></span>
-                                </div>
+                    @if($pricingCategories->isNotEmpty())
+                        <!-- Tab Kategori -->
+                        <div class="flex flex-wrap gap-1.5 p-1 bg-slate-200/70 rounded-xl" role="tablist" aria-label="Kategori layanan">
+                            <template x-for="cat in categories" :key="cat.slug">
+                                <button type="button"
+                                        role="tab"
+                                        :aria-selected="activeCategory === cat.slug"
+                                        @click="activeCategory = cat.slug"
+                                        :class="activeCategory === cat.slug ? 'bg-white text-[#0B1F3A] shadow-2xs font-bold' : 'text-slate-600 hover:text-[#0B1F3A] font-medium'"
+                                        class="flex-1 min-h-[42px] px-3 rounded-lg text-xs sm:text-sm transition-colors text-center"
+                                        x-text="cat.name">
+                                </button>
                             </template>
                         </div>
-                    </div>
 
-                    <!-- CTA -->
-                    <button type="button"
-                            onclick="openOrderModal()"
-                            class="w-full min-h-[48px] rounded-xl bg-[#EAB308] hover:bg-[#FACC15] active:scale-[0.99] text-[#0B1F3A] font-bold text-sm transition-colors">
-                        Pesan Sekarang dengan Tarif Ini
-                    </button>
+                        <!-- Kecepatan Row -->
+                        <div class="space-y-2.5">
+                            <span class="block text-xs font-semibold text-slate-600">Kecepatan pengerjaan</span>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <button type="button"
+                                        @click="activeSpeed = 'reguler'"
+                                        :aria-pressed="activeSpeed === 'reguler'"
+                                        :class="activeSpeed === 'reguler' ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'"
+                                        class="px-3 py-2.5 min-h-[48px] rounded-xl border text-xs font-semibold transition-colors text-center">
+                                    <div>Reguler</div>
+                                    <div class="text-[11px] opacity-80 font-normal">3 Hari</div>
+                                </button>
+                                <button type="button"
+                                        @click="activeSpeed = 'one_day'"
+                                        :aria-pressed="activeSpeed === 'one_day'"
+                                        :class="activeSpeed === 'one_day' ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'"
+                                        class="px-3 py-2.5 min-h-[48px] rounded-xl border text-xs font-semibold transition-colors text-center">
+                                    <div>One Day</div>
+                                    <div class="text-[11px] opacity-80 font-normal">24 Jam</div>
+                                </button>
+                                <button type="button"
+                                        @click="activeSpeed = 'express'"
+                                        :aria-pressed="activeSpeed === 'express'"
+                                        :class="activeSpeed === 'express' ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'"
+                                        class="px-3 py-2.5 min-h-[48px] rounded-xl border text-xs font-semibold transition-colors text-center">
+                                    <div>Express</div>
+                                    <div class="text-[11px] opacity-80 font-normal">6 Jam</div>
+                                </button>
+                                <button type="button"
+                                        @click="activeSpeed = 'kilat'"
+                                        :aria-pressed="activeSpeed === 'kilat'"
+                                        :class="activeSpeed === 'kilat' ? 'bg-[#0B1F3A] text-[#EAB308] border-[#0B1F3A]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'"
+                                        class="px-3 py-2.5 min-h-[48px] rounded-xl border text-xs font-semibold transition-colors text-center">
+                                    <div>Quick</div>
+                                    <div class="text-[11px] opacity-85 font-normal">3 Jam</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Price List -->
+                        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                            <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-xs">
+                                <span class="font-medium text-slate-500">Daftar tarif</span>
+                                <span class="font-bold text-[#0B1F3A]" x-text="speedLabel"></span>
+                            </div>
+                            <div class="divide-y divide-slate-200 px-4 sm:px-5">
+                                <template x-for="item in currentItems" :key="item.id">
+                                    <div class="py-3.5 flex items-center justify-between gap-4 text-sm">
+                                        <span class="font-semibold text-[#0B1F3A]" x-text="item.name"></span>
+                                        <span class="font-bold text-[#0B1F3A] font-mono font-tabular shrink-0" x-text="item.price"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- CTA -->
+                        <button type="button"
+                                @click="orderWithCurrentTariff()"
+                                class="w-full min-h-[48px] rounded-xl bg-[#EAB308] hover:bg-[#FACC15] active:scale-[0.99] text-[#0B1F3A] font-bold text-sm transition-colors">
+                            Pesan Sekarang dengan Tarif Ini
+                        </button>
+                    @else
+                        <div class="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center space-y-2">
+                            <p class="text-sm font-bold text-[#0B1F3A]">Belum Ada Daftar Tarif Layanan</p>
+                            <p class="text-xs text-slate-500">
+                                Daftar tarif layanan saat ini belum tersedia. Silakan hubungi cabang terdekat kami untuk informasi harga terbaru.
+                            </p>
+                        </div>
+                    @endif
                 </div>
 
             </div>
@@ -815,7 +702,7 @@
 
                 <!-- Kolom Kanan: lg:col-span-7 (Form Pemesanan Inline) -->
                 <div class="lg:col-span-7 reveal-on-scroll stagger-2">
-                    <x-order-form :outlets="$outlets" :isModal="false" id="inline-order-form" />
+                    <x-order-form :outlets="$outlets" :services="$allActiveServices" :isModal="false" id="inline-order-form" />
                 </div>
 
             </div>
