@@ -23,7 +23,6 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/layanan', [ServiceController::class, 'index'])->name('services.index');
 Route::get('/outlet', [OutletController::class, 'index'])->name('outlets.index');
 Route::post('/pesanan', [OrderController::class, 'store'])->name('orders.store');
-Route::get('/pesanan/berhasil/{order}', [OrderController::class, 'success'])->name('orders.success');
 
 /*
 |--------------------------------------------------------------------------
@@ -38,7 +37,7 @@ Route::get('/admin', function () {
         ->header('Expires', 'Sat, 01 Jan 1990 00:00:00 GMT');
 });
 Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
-Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login.submit');
+Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1')->name('admin.login.submit');
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
 Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
@@ -54,6 +53,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/pesanan/{order}/edit', [AdminOrderController::class, 'edit'])->name('orders.edit');
     Route::put('/pesanan/{order}', [AdminOrderController::class, 'update'])->name('orders.update');
     Route::post('/pesanan/{order}/konfirmasi', [AdminOrderController::class, 'confirm'])->name('orders.confirm');
+    Route::patch('/pesanan/{order}/timbangan', [AdminOrderController::class, 'updateWeight'])->name('orders.weigh');
     Route::patch('/pesanan/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
     Route::delete('/pesanan/{order}', [AdminOrderController::class, 'destroy'])->name('orders.destroy');
     Route::get('/pesanan/{order}/invoice', [AdminOrderController::class, 'invoice'])->name('orders.invoice');
@@ -63,14 +63,14 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // Outlets CRUD
-        Route::resource('outlets', AdminOutletController::class);
+        Route::resource('outlets', AdminOutletController::class)->except(['show']);
 
         // Services & Pricing CRUD
         Route::delete('services/{service}/photo', [AdminServiceController::class, 'deletePhoto'])->name('services.delete-photo');
-        Route::resource('services', AdminServiceController::class);
+        Route::resource('services', AdminServiceController::class)->except(['show']);
 
         // Promos CRUD
-        Route::resource('promos', AdminPromoController::class);
+        Route::resource('promos', AdminPromoController::class)->except(['show']);
 
         // Business Profile
         Route::get('/profil', [AdminProfileController::class, 'edit'])->name('profile.edit');
@@ -80,6 +80,7 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/akun', [AdminAccountController::class, 'edit'])->name('account.edit');
         Route::put('/akun', [AdminAccountController::class, 'update'])->name('account.update');
         Route::post('/akun', [AdminAccountController::class, 'store'])->name('account.store');
+        Route::put('/akun/{admin}', [AdminAccountController::class, 'updateMember'])->name('account.member.update');
         Route::delete('/akun/{admin}', [AdminAccountController::class, 'destroy'])->name('account.destroy');
     });
 });

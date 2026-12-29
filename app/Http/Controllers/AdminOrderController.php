@@ -8,7 +8,10 @@ use App\Models\OrderItem;
 use App\Models\Outlet;
 use App\Models\Service;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminOrderController extends Controller
 {
@@ -30,6 +33,73 @@ class AdminOrderController extends Controller
         if ($admin && $admin->isOutletAdmin() && (int)$order->outlet_id !== (int)$admin->outlet_id) {
             abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengelola pesanan dari cabang outlet lain.');
         }
+    }
+
+    protected function formatQuantityNumber(float $quantity): string
+    {
+        return rtrim(rtrim(number_format($quantity, 2, '.', ''), '0'), '.');
+    }
+
+    protected function formatUpdatedSnapshot(string $snapshot, float $quantity, string $unit): string
+    {
+        $qtyText = $this->formatQuantityNumber($quantity);
+        $escapedUnit = preg_quote($unit, '/');
+
+        // Ganti teks "Belum ditimbang (est. X unit)" atau "X unit" di antara pemisah "·"
+        $updated = preg_replace(
+            '/·\s*(?:Belum ditimbang\s*\(est\.\s*[\d.,]+\s*' . $escapedUnit . '\)|[\d.,]+\s*' . $escapedUnit . ')\s*·/iu',
+            "· {$qtyText} {$unit} ·",
+            $snapshot,
+            1
+        );
+
+        return $updated ?: $snapshot;
+    }
+
+    protected function buildConfirmationWaMessage(Order $order): string
+    {
+        $pickupDate = $order->pickup_date ? $order->pickup_date->format('d M Y') : '-';
+
+        return "Halo Kak {$order->customer_name}, terima kasih telah memesan layanan NW Express Laundry ({$order->outlet_name_snapshot})!\n\n"
+            . "✅ Pesanan Anda dengan kode *#{$order->order_code}* sudah kami *KONFIRMASI*.\n"
+            . "📍 Alamat Jemput: {$order->pickup_address}\n"
+            . "📅 Tanggal Jemput: {$pickupDate}\n"
+            . "🕒 Waktu Jemput: {$order->pickup_time}\n\n"
+            . "Kurir kami akan segera menuju lokasi Anda untuk menjemput cucian. Setelah cucian sampai di outlet dan ditimbang, kami akan mengirimkan rincian berat & invoice resmi melalui WhatsApp ini. Terima kasih!";
+    }
+
+    protected function buildInvoiceWaMessage(Order $order): string
+    {
+        $order->loadMissing('items');
+
+        $message = "Halo Kak {$order->customer_name}, cucian Anda untuk pesanan *#{$order->order_code}* telah diterima & ditimbang di *{$order->outlet_name_snapshot}*.\n\n"
+            . "🧾 *INVOICE & RINCIAN PESANAN:*\n";
+
+        foreach ($order->items as $idx => $item) {
+            $no = $idx + 1;
+            $qtyText = $this->formatQuantityNumber((float) $item->quantity);
+            $unitPriceText = 'Rp ' . number_format((float) $item->unit_price, 0, ',', '.');
+            $subtotalText = 'Rp ' . number_format((float) $item->subtotal, 0, ',', '.');
+            $message .= "{$no}. {$item->service_name_snapshot}\n"
+                . "   {$qtyText} {$item->unit} x {$unitPriceText} = *{$subtotalText}*\n";
+        }
+
+        $message .= "\n💰 *TOTAL TAGIHAN: {$order->formatted_total}*\n"
+            . "🚚 Penyelesaian: {$order->completion_action}\n"
+            . "📌 Status Saat Ini: {$order->status}\n";
+
+        if ($order->notes) {
+            $message .= "📝 Catatan: {$order->notes}\n";
+        }
+
+        $message .= "\nPembayaran dapat dilakukan secara tunai atau QRIS saat cucian selesai/diantar. Terima kasih telah mempercayakan laundry Anda kepada NW Express Laundry!";
+
+        return $message;
+    }
+
+    protected function buildWaUrl(Order $order, string $message): string
+    {
+        return "https://wa.me/{$order->formatted_whatsapp}?text=" . rawurlencode($message);
     }
 
     public function index(Request $request)
@@ -114,64 +184,82 @@ class AdminOrderController extends Controller
 
         // Default template message for WhatsApp
         $defaultWaMessage = "Halo Kak {$order->customer_name}, terima kasih telah memesan layanan NW Express Laundry. Pesanan dengan kode *#{$order->order_code}* saat ini berstatus: *{$order->status}*. Tim kami dari cabang {$order->outlet_name_snapshot} siap melayani cucian Anda dengan bersih, rapi, dan wangi. Terima kasih!";
+        $invoiceWaMessage = $this->buildInvoiceWaMessage($order);
+        $invoiceWaUrl = $this->buildWaUrl($order, $invoiceWaMessage);
 
         $statuses = self::STATUSES;
 
-        return view('admin.orders.show', compact('order', 'profile', 'defaultWaMessage', 'statuses'));
+        return view('admin.orders.show', compact('order', 'profile', 'defaultWaMessage', 'invoiceWaMessage', 'invoiceWaUrl', 'statuses'));
     }
 
     public function edit(Order $order)
     {
         $this->authorizeOutletAccess($order);
 
-        $order->load(['outlet', 'items']);
-        $admin = Auth::guard('admin')->user();
-        $isOutletAdmin = $admin && $admin->isOutletAdmin();
-
-        $outlets = Outlet::all();
-        $statuses = self::STATUSES;
-
-        return view('admin.orders.edit', compact('order', 'outlets', 'statuses', 'isOutletAdmin'));
+        return redirect()->route('admin.orders.show', $order);
     }
 
     public function update(Request $request, Order $order)
     {
         $this->authorizeOutletAccess($order);
 
-        $admin = Auth::guard('admin')->user();
-        $isOutletAdmin = $admin && $admin->isOutletAdmin();
+        $validated = $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.quantity' => 'required|numeric|min:0.1',
+        ], [
+            'items.required' => 'Rincian item cucian wajib ada.',
+            'items.*.quantity.required' => 'Jumlah cucian tiap item wajib diisi.',
+            'items.*.quantity.numeric' => 'Jumlah cucian tiap item harus berupa angka.',
+            'items.*.quantity.min' => 'Jumlah cucian tiap item minimal 0,1.',
+        ]);
 
-        $rules = [
-            'customer_name' => 'required|string|max:150',
-            'customer_whatsapp' => 'required|string|max:30',
-            'pickup_address' => 'required|string',
-            'pickup_date' => 'required|date',
-            'pickup_time' => 'required|string',
-            'completion_action' => 'required|string|max:100',
-            'status' => 'required|string',
-            'notes' => 'nullable|string',
-        ];
+        DB::transaction(function () use ($order, $validated) {
+            $orderItems = $order->items()->get();
+            $recalculatedTotal = 0;
 
-        if (!$isOutletAdmin) {
-            $rules['outlet_id'] = 'required|exists:outlets,id';
+            foreach ($orderItems as $item) {
+                if (isset($validated['items'][$item->id])) {
+                    $quantity = (float) $validated['items'][$item->id]['quantity'];
+                    $unitPrice = (float) $item->unit_price;
+                    $subtotal = round($quantity * $unitPrice, 2);
+
+                    $item->update([
+                        'service_name_snapshot' => $this->formatUpdatedSnapshot($item->service_name_snapshot, $quantity, $item->unit),
+                        'quantity' => $quantity,
+                        'subtotal' => $subtotal,
+                    ]);
+
+                    $recalculatedTotal += $subtotal;
+                } else {
+                    $recalculatedTotal += (float) $item->subtotal;
+                }
+            }
+
+            $order->update([
+                'total_price' => round($recalculatedTotal, 2),
+            ]);
+        });
+
+        $order->refresh()->load('items');
+
+        $redirect = redirect()
+            ->route('admin.orders.show', $order)
+            ->with('success', "Jumlah cucian pesanan #{$order->order_code} berhasil diperbarui (Total: {$order->formatted_total}).");
+
+        if ($request->boolean('send_wa')) {
+            $invoiceUrl = $this->buildWaUrl($order, $this->buildInvoiceWaMessage($order));
+            $redirect->with('wa_action', [
+                'title' => "Invoice WhatsApp #{$order->order_code} Siap Dikirim ({$order->formatted_total})",
+                'description' => "Rincian berat hasil timbangan & total tagihan ke {$order->customer_name} dibuka otomatis di WhatsApp. Klik tombol di kanan jika tidak terbuka otomatis.",
+                'button' => 'Kirim Invoice ke WA Pelanggan',
+                'url' => $invoiceUrl,
+            ]);
         }
 
-        $validated = $request->validate($rules);
-
-        if (!$isOutletAdmin) {
-            $outlet = Outlet::findOrFail($validated['outlet_id']);
-            $validated['outlet_name_snapshot'] = $outlet->name;
-        } else {
-            $validated['outlet_id'] = $order->outlet_id;
-            $validated['outlet_name_snapshot'] = $order->outlet_name_snapshot;
-        }
-
-        $order->update($validated);
-
-        return redirect()->route('admin.orders.show', $order)->with('success', 'Data pesanan berhasil diperbarui.');
+        return $redirect;
     }
 
-    public function confirm(Order $order)
+    public function confirm(Request $request, Order $order)
     {
         $this->authorizeOutletAccess($order);
 
@@ -179,7 +267,110 @@ class AdminOrderController extends Controller
             'status' => 'Menunggu Konfirmasi',
         ]);
 
-        return redirect()->back()->with('success', "Pesanan #{$order->order_code} berhasil dikonfirmasi dan dipindahkan ke antrean Pesanan Aktif!");
+        $waMessage = $this->buildConfirmationWaMessage($order);
+        $waUrl = $this->buildWaUrl($order, $waMessage);
+        $successMessage = "Pesanan #{$order->order_code} berhasil dikonfirmasi dan dipindahkan ke antrean Pesanan Aktif!";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            $request->session()->flash('success', $successMessage);
+
+            return response()->json([
+                'success' => true,
+                'wa_url' => $waUrl,
+                'message' => $successMessage,
+            ]);
+        }
+
+        return redirect()->back()
+            ->with('success', $successMessage)
+            ->with('wa_action', [
+                'title' => "Balasan Konfirmasi WhatsApp Siap untuk #{$order->order_code}",
+                'description' => "WhatsApp ke {$order->customer_name} ({$order->customer_whatsapp}) dibuka otomatis. Klik tombol di kanan jika tidak terbuka otomatis.",
+                'button' => 'Kirim Balasan Konfirmasi WA',
+                'url' => $waUrl,
+            ]);
+    }
+
+    public function updateWeight(Request $request, Order $order)
+    {
+        $this->authorizeOutletAccess($order);
+
+        $validated = $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.quantity' => 'required|numeric|min:0.1',
+            'mark_as_washing' => 'nullable|boolean',
+        ], [
+            'items.*.quantity.required' => 'Berat / jumlah item wajib diisi.',
+            'items.*.quantity.numeric' => 'Berat / jumlah item harus berupa angka.',
+            'items.*.quantity.min' => 'Berat / jumlah item minimal 0,1.',
+        ]);
+
+        DB::transaction(function () use ($order, $validated, $request) {
+            $orderItems = $order->items()->get();
+            $recalculatedTotal = 0;
+
+            foreach ($orderItems as $item) {
+                if (isset($validated['items'][$item->id])) {
+                    $quantity = (float) $validated['items'][$item->id]['quantity'];
+                    $unitPrice = (float) $item->unit_price;
+                    $subtotal = round($quantity * $unitPrice, 2);
+
+                    $item->update([
+                        'service_name_snapshot' => $this->formatUpdatedSnapshot($item->service_name_snapshot, $quantity, $item->unit),
+                        'quantity' => $quantity,
+                        'subtotal' => $subtotal,
+                    ]);
+
+                    $recalculatedTotal += $subtotal;
+                } else {
+                    $recalculatedTotal += (float) $item->subtotal;
+                }
+            }
+
+            $updatePayload = [
+                'total_price' => round($recalculatedTotal, 2),
+            ];
+
+            if ($request->boolean('mark_as_washing') && in_array($order->status, ['draft_wa', 'Menunggu Konfirmasi', 'Dijemput Kurir'], true)) {
+                $updatePayload['status'] = 'Sedang Dicuci';
+            }
+
+            $order->update($updatePayload);
+        });
+
+        $order->refresh()->load('items');
+        $successMessage = "Hasil timbangan & rincian pesanan #{$order->order_code} berhasil disimpan (Total: {$order->formatted_total}).";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            $request->session()->flash('success', $successMessage);
+            $invoiceUrl = $request->boolean('send_wa')
+                ? $this->buildWaUrl($order, $this->buildInvoiceWaMessage($order))
+                : null;
+
+            return response()->json([
+                'success' => true,
+                'wa_url' => $invoiceUrl,
+                'total_price' => $order->total_price,
+                'formatted_total' => $order->formatted_total,
+                'message' => $successMessage,
+            ]);
+        }
+
+        $redirect = redirect()
+            ->route('admin.orders.show', $order)
+            ->with('success', $successMessage);
+
+        if ($request->boolean('send_wa')) {
+            $invoiceUrl = $this->buildWaUrl($order, $this->buildInvoiceWaMessage($order));
+            $redirect->with('wa_action', [
+                'title' => "Invoice WhatsApp #{$order->order_code} Siap Dikirim ({$order->formatted_total})",
+                'description' => "Rincian berat hasil timbangan & total tagihan ke {$order->customer_name} dibuka otomatis di WhatsApp. Klik tombol di kanan jika tidak terbuka otomatis.",
+                'button' => 'Kirim Invoice ke WA Pelanggan',
+                'url' => $invoiceUrl,
+            ]);
+        }
+
+        return $redirect;
     }
 
     public function updateStatus(Request $request, Order $order)
@@ -187,7 +378,7 @@ class AdminOrderController extends Controller
         $this->authorizeOutletAccess($order);
 
         $validated = $request->validate([
-            'status' => 'required|string',
+            'status' => ['required', 'string', Rule::in(array_merge(['draft_wa'], self::STATUSES))],
         ]);
 
         $order->update(['status' => $validated['status']]);
@@ -201,8 +392,9 @@ class AdminOrderController extends Controller
 
         $order->load(['outlet', 'items']);
         $profile = BusinessProfile::first();
+        $invoiceWaUrl = $this->buildWaUrl($order, $this->buildInvoiceWaMessage($order));
 
-        return view('admin.orders.invoice', compact('order', 'profile'));
+        return view('admin.orders.invoice', compact('order', 'profile', 'invoiceWaUrl'));
     }
 
     public function destroy(Order $order)

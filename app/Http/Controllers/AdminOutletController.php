@@ -83,7 +83,13 @@ class AdminOutletController extends Controller
 
     public function destroy(Outlet $outlet)
     {
-        $activeOrdersCount = $outlet->orders()->whereIn('status', ['Menunggu Konfirmasi', 'Dijemput', 'Diproses'])->count();
+        $activeOrdersCount = $outlet->orders()->whereIn('status', [
+            'draft_wa',
+            'Menunggu Konfirmasi',
+            'Dijemput Kurir',
+            'Sedang Dicuci',
+            'Siap Diantar / Diambil',
+        ])->count();
 
         if ($activeOrdersCount > 0) {
             return redirect()->route('admin.outlets.index')->with('error', "Outlet {$outlet->name} memiliki {$activeOrdersCount} pesanan aktif yang sedang berjalan dan tidak dapat dihapus.");

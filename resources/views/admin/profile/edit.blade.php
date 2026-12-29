@@ -34,9 +34,9 @@
                             </div>
                             <img id="logoPreview" src="#" alt="Preview" class="h-10 w-auto object-contain border border-slate-200 rounded-lg p-1 bg-slate-50 hidden">
                         @endif
-                        <span class="text-[11px] text-slate-400">PNG / SVG / JPG max 2MB</span>
+                        <span class="text-[11px] text-slate-400">PNG / JPG / WEBP max 2MB</span>
                     </div>
-                    <input type="file" id="logo" name="logo" accept="image/*" onchange="previewLogo(event)" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0B1F3A] file:text-white hover:file:bg-[#123663]">
+                    <input type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/webp" onchange="previewLogo(event)" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0B1F3A] file:text-white hover:file:bg-[#123663]">
                 </div>
             </div>
 

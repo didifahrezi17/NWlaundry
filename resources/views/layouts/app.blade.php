@@ -81,14 +81,14 @@
 
     <!-- Global Modal Helpers -->
     <script>
-        function openOrderModal(outletId = null, serviceName = null, speed = null) {
+        function openOrderModal(outletId = null, serviceName = null, speed = null, serviceId = null) {
             const modal = document.getElementById('orderModal');
             if (modal) {
                 modal.classList.remove('hidden');
                 document.body.style.overflow = 'hidden';
 
                 window.dispatchEvent(new CustomEvent('open-order-form', {
-                    detail: { outletId, serviceName, speed }
+                    detail: { outletId, serviceName, speed, serviceId }
                 }));
             }
         }

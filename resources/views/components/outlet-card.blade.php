@@ -1,8 +1,8 @@
 @props(['outlet'])
 
 @php
-    $mapsUrl = "https://www.google.com/maps/dir/?api=1&destination={$outlet->latitude},{$outlet->longitude}";
-    $waUrl = "https://wa.me/{$outlet->formatted_whatsapp}?text=Halo%20{$outlet->name},%20saya%20ingin%20bertanya%20layanan%20laundry.";
+    $mapsUrl = $outlet->directions_url;
+    $waUrl = 'https://wa.me/' . $outlet->formatted_whatsapp . '?text=' . rawurlencode("Halo {$outlet->name}, saya ingin bertanya layanan laundry.");
 @endphp
 
 <div class="outlet-card bg-white rounded-2xl border border-slate-200 overflow-hidden transition-colors hover:border-slate-300 flex flex-col justify-between"
@@ -70,7 +70,7 @@
             <span>Petunjuk Arah</span>
         </a>
 
-        <button type="button" onclick="selectOutletForOrder({{ $outlet->id }}, '{{ addslashes($outlet->name) }}')" class="py-2.5 px-3 rounded-xl bg-[#EAB308] hover:bg-yellow-500 active:bg-yellow-600 text-[#0F172A] font-bold text-xs flex items-center justify-center gap-1 shadow-xs transition-colors">
+        <button type="button" onclick="openOrderModal({{ (int) $outlet->id }})" class="py-2.5 px-3 rounded-xl bg-[#EAB308] hover:bg-yellow-500 active:bg-yellow-600 text-[#0F172A] font-bold text-xs flex items-center justify-center gap-1 shadow-xs transition-colors">
             <span>Pesan di Sini</span>
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>

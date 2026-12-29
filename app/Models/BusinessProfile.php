@@ -12,6 +12,7 @@ class BusinessProfile extends Model
     protected $table = 'business_profiles';
 
     protected $fillable = [
+        'admin_id',
         'brand_name',
         'logo',
         'hero_title',
@@ -22,6 +23,11 @@ class BusinessProfile extends Model
         'business_address',
         'operating_hours',
     ];
+
+    public function admin()
+    {
+        return $this->belongsTo(Admin::class);
+    }
 
     public function getLogoUrlAttribute(): ?string
     {

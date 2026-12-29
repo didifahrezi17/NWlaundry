@@ -37,6 +37,16 @@ class Admin extends Authenticatable
         return $this->belongsTo(Outlet::class);
     }
 
+    public function promos()
+    {
+        return $this->hasMany(Promo::class);
+    }
+
+    public function businessProfiles()
+    {
+        return $this->hasMany(BusinessProfile::class);
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === 'super_admin' || empty($this->role);

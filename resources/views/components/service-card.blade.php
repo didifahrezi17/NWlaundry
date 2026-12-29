@@ -12,6 +12,13 @@
         'kilat' => $kilatPrice,
         default => $regPrice,
     };
+
+    $activeSpeedLabel = match($activeSpeed) {
+        'one_day' => 'One Day (24 Jam)',
+        'express' => 'Express (6 Jam)',
+        'kilat' => 'Quick (3 Jam)',
+        default => 'Reguler (3 Hari)',
+    };
 @endphp
 
 <div class="service-card group bg-white rounded-2xl border border-slate-200 overflow-hidden transition-colors hover:border-slate-300 flex flex-col justify-between"
@@ -64,7 +71,7 @@
 
     <!-- Card Action -->
     <div class="p-6 pt-0">
-        <button type="button" onclick="selectServiceForOrder({{ $service->id }}, '{{ addslashes($service->name) }}', '{{ $service->unit }}', {{ $regPrice?->price ?? 0 }})" class="w-full py-2.5 px-4 rounded-xl bg-[#0B2545] hover:bg-[#123663] active:bg-[#07192f] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors">
+        <button type="button" onclick="openOrderModal(null, {{ Js::from($service->name) }}, {{ Js::from($activeSpeedLabel) }}, {{ (int) $service->id }})" class="w-full py-2.5 px-4 rounded-xl bg-[#0B2545] hover:bg-[#123663] active:bg-[#07192f] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors">
             <svg class="w-4 h-4 text-[#EAB308]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
             </svg>

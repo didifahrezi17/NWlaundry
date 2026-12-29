@@ -1,7 +1,45 @@
-@props(['outlets' => collect(), 'isModal' => false, 'id' => 'order-form-' . uniqid()])
+@props(['outlets' => collect(), 'services' => null, 'isModal' => false, 'id' => 'order-form-' . uniqid()])
 
 @php
-    $defaultOutletId = $outlets->first()?->id ?? 1;
+    $availableOutlets = $outlets instanceof \Illuminate\Support\Collection ? $outlets : collect($outlets);
+    if ($availableOutlets->isEmpty()) {
+        $availableOutlets = \App\Models\Outlet::active()->orderBy('id')->get();
+    }
+    $defaultOutletId = $availableOutlets->first()?->id ?? 1;
+    $availableServices = $services !== null
+        ? collect($services)
+        : \App\Models\Service::with(['category', 'prices'])->active()->orderBy('id')->get();
+
+    $serviceList = $availableServices->map(function ($service) {
+        $categoryName = $service->category?->name ?? '';
+        $categorySlug = $service->category?->slug ?? '';
+        $unit = $service->unit ?: 'kg';
+        $combined = strtolower($service->name . ' ' . $categoryName . ' ' . $categorySlug . ' ' . $unit);
+        $isKiloan = strtolower($unit) === 'kg' || str_contains($combined, 'kiloan') || str_contains($combined, 'daily');
+
+        $pricesMap = [];
+        foreach ($service->prices as $price) {
+            $pricesMap[$price->speed_type] = [
+                'price' => (float) $price->price,
+                'duration' => $price->estimated_duration,
+            ];
+        }
+
+        return [
+            'id' => (int) $service->id,
+            'name' => $service->name,
+            'unit' => $unit,
+            'category_name' => $categoryName,
+            'category_slug' => $categorySlug,
+            'type' => $isKiloan ? 'kiloan' : 'satuan',
+            'prices' => $pricesMap,
+        ];
+    })->values();
+
+    $defaultKiloanService = $serviceList->firstWhere('type', 'kiloan');
+    $defaultSatuanService = $serviceList->firstWhere('type', 'satuan');
+    $initialTab = $defaultKiloanService ? 'kiloan' : ($defaultSatuanService ? 'satuan' : 'kiloan');
+    $initialServiceId = $defaultKiloanService['id'] ?? ($defaultSatuanService['id'] ?? ($serviceList->first()['id'] ?? ''));
 @endphp
 
 <div id="{{ $id }}"
@@ -9,16 +47,23 @@
         isModal: {{ Js::from((bool) $isModal) }},
         step: 1,
         outletId: '',
-        outlets: {{ Js::from($outlets->map(fn($o) => [
-            'id' => $o->id,
+        outlets: {{ Js::from($availableOutlets->map(fn($o) => [
+            'id' => (string) $o->id,
             'name' => $o->name,
             'whatsapp' => $o->formatted_whatsapp,
             'address' => $o->address
-        ])) }},
+        ])->values()) }},
+        services: {{ Js::from($serviceList) }},
+        speedOptions: [
+            { key: 'reguler', label: 'Reguler (3 Hari)' },
+            { key: 'one_day', label: 'One Day (24 Jam)' },
+            { key: 'express', label: 'Express (6 Jam)' },
+            { key: 'kilat', label: 'Quick (3 Jam)' }
+        ],
         cart: [],
         // Service selector state
-        activeTab: 'kiloan',
-        selectedPackage: 'Cuci Kering Lipat',
+        activeTab: {{ Js::from($initialTab) }},
+        selectedServiceId: {{ Js::from((string) $initialServiceId) }},
         selectedSpeed: 'Reguler (3 Hari)',
         selectedQty: 1,
         selectedProcess: 'Gabung',
@@ -46,17 +91,131 @@
             return this.outlets.find(o => String(o.id) === String(this.outletId)) || this.outlets[0] || {};
         },
 
+        get filteredServices() {
+            const list = this.services.filter(s => s.type === this.activeTab);
+            return list.length > 0 ? list : this.services;
+        },
+
+        get selectedService() {
+            return this.services.find(s => String(s.id) === String(this.selectedServiceId))
+                || this.filteredServices[0]
+                || this.services[0]
+                || null;
+        },
+
+        normalizeSpeed(rawSpeed) {
+            const s = String(rawSpeed || 'reguler').toLowerCase();
+            if (s.includes('quick') || s.includes('kilat')) return 'kilat';
+            if (s.includes('express')) return 'express';
+            if (s.includes('one')) return 'one_day';
+            return 'reguler';
+        },
+
+        getServicePrice(service, speedKey) {
+            if (!service || !service.prices) return 0;
+            const entry = service.prices[speedKey]
+                || service.prices.reguler
+                || Object.values(service.prices)[0];
+            return entry ? Number(entry.price || 0) : 0;
+        },
+
+        get currentUnitPrice() {
+            const speedKey = this.normalizeSpeed(this.selectedSpeed);
+            return this.getServicePrice(this.selectedService, speedKey);
+        },
+
+        get cartTotal() {
+            return this.cart.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
+        },
+
+        get hasKiloanInCart() {
+            return this.cart.some(item => item.type === 'kiloan');
+        },
+
+        get satuanCartTotal() {
+            return this.cart
+                .filter(item => item.type !== 'kiloan')
+                .reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
+        },
+
+        formatRupiah(amount) {
+            const num = Math.round(Number(amount || 0));
+            return 'Rp ' + num.toLocaleString('id-ID');
+        },
+
+        speedOptionText(opt) {
+            const service = this.selectedService;
+            if (!service) return opt.label;
+            const price = this.getServicePrice(service, opt.key);
+            if (price > 0) {
+                return opt.label + ' — ' + this.formatRupiah(price) + '/' + (service.unit || 'kg');
+            }
+            return opt.label;
+        },
+
+        switchTab(tab) {
+            this.activeTab = tab;
+            const first = this.filteredServices[0];
+            if (first) {
+                this.$nextTick(() => {
+                    this.selectedServiceId = String(first.id);
+                });
+            }
+        },
+
+        findServiceByDetail(detail) {
+            if (!this.services.length) return null;
+            if (detail?.serviceId) {
+                const byId = this.services.find(s => String(s.id) === String(detail.serviceId));
+                if (byId) return byId;
+            }
+            const rawName = String(detail?.serviceName || '').trim().toLowerCase();
+            if (rawName) {
+                const exact = this.services.find(s => s.name.toLowerCase() === rawName);
+                if (exact) return exact;
+
+                const byNameOrCat = this.services.find(s =>
+                    s.name.toLowerCase().includes(rawName)
+                    || rawName.includes(s.name.toLowerCase())
+                    || (s.category_name && (s.category_name.toLowerCase().includes(rawName) || rawName.includes(s.category_name.toLowerCase())))
+                );
+                if (byNameOrCat) return byNameOrCat;
+
+                if (/bed\s*cover|bedcover|bedding|sprei|selimut|gorden|karpet|handuk|linen|home/.test(rawName)) {
+                    const home = this.services.find(s => /bed|home/.test((s.name + ' ' + s.category_name + ' ' + s.category_slug).toLowerCase()));
+                    if (home) return home;
+                }
+                if (/kiloan|cuci kering|cuci lipat|cuci gosok|cuci komplit|setrika|daily/.test(rawName)) {
+                    const kiloan = this.services.find(s => s.type === 'kiloan');
+                    if (kiloan) return kiloan;
+                }
+                if (/satuan|premium|jas|dress|gaun|sepatu|tas|koper|stroller|car seat/.test(rawName)) {
+                    const satuan = this.services.find(s => /satuan|premium/.test((s.name + ' ' + s.category_name + ' ' + s.category_slug).toLowerCase()))
+                        || this.services.find(s => s.type === 'satuan');
+                    if (satuan) return satuan;
+                }
+            }
+            return this.services[0];
+        },
+
         addItem() {
-            if (!this.selectedPackage) return;
+            const service = this.selectedService;
+            if (!service) return;
             this.validationError = '';
-            const unit = this.activeTab === 'kiloan' ? 'kantong' : 'pcs';
+            const qty = service.type === 'kiloan' ? 1 : Math.max(0.1, Number(this.selectedQty) || 1);
+            const speedKey = this.normalizeSpeed(this.selectedSpeed);
+            const unitPrice = this.getServicePrice(service, speedKey);
             this.cart.push({
-                name: this.selectedPackage,
+                service_id: Number(service.id),
+                name: service.name,
                 speed: this.selectedSpeed,
-                qty: Number(this.selectedQty) || 1,
-                unit: unit,
+                speed_type: speedKey,
+                qty: qty,
+                unit: service.unit || (service.type === 'kiloan' ? 'kg' : 'pcs'),
                 process: this.selectedProcess,
-                type: this.activeTab
+                type: service.type,
+                unit_price: unitPrice,
+                subtotal: unitPrice * qty
             });
         },
 
@@ -66,6 +225,9 @@
 
         goToStep2() {
             this.validationError = '';
+            if (!this.outletId && this.$refs.outletSelect && this.$refs.outletSelect.value) {
+                this.outletId = String(this.$refs.outletSelect.value);
+            }
             if (!this.outletId) {
                 this.validationError = 'Silakan pilih cabang outlet terdekat terlebih dahulu.';
                 return;
@@ -93,6 +255,10 @@
             }
             if (!this.pickupTime.trim()) {
                 this.validationError = 'Waktu penjemputan wajib diisi (contoh: hari ini jam 15.00).';
+                return;
+            }
+            if (this.pickupTime.trim().length > 30) {
+                this.validationError = 'Waktu penjemputan maksimal 30 karakter.';
                 return;
             }
             this.step = 3;
@@ -137,7 +303,14 @@
                 speed_type: this.cart[0]?.speed || 'Reguler (3 Hari)',
                 notes: this.notes,
                 other_items: this.otherItems,
-                items: this.cart
+                items: this.cart.map(it => ({
+                    service_id: it.service_id,
+                    name: it.name,
+                    speed: it.speed,
+                    qty: it.qty,
+                    unit: it.unit,
+                    process: it.process
+                }))
             };
 
             try {
@@ -173,7 +346,8 @@
                     + `Penyelesaian: ${this.completionAction}\n\n`
                     + `Layanan:\n`;
                 this.cart.forEach((it, idx) => {
-                    waText += `${idx+1}. ${it.name} · ${it.speed} · ${it.qty} ${it.unit} · ${it.process}\n`;
+                    const qtyText = it.type === 'kiloan' ? 'Ditimbang di outlet' : `${it.qty} ${it.unit}`;
+                    waText += `${idx+1}. ${it.name} · ${it.speed} · ${qtyText} · ${it.process}\n`;
                 });
                 if (this.otherItems) waText += `Item lain: ${this.otherItems}\n`;
                 if (this.notes) waText += `Catatan: ${this.notes}\n`;
@@ -190,7 +364,15 @@
             this.showCloseConfirm = false;
             this.validationError = '';
             this.outletId = '';
+            if (this.$refs.outletSelect) {
+                this.$refs.outletSelect.value = '';
+            }
             this.cart = [];
+            this.activeTab = {{ Js::from($initialTab) }};
+            this.selectedServiceId = {{ Js::from((string) $initialServiceId) }};
+            this.selectedSpeed = 'Reguler (3 Hari)';
+            this.selectedQty = 1;
+            this.selectedProcess = 'Gabung';
             this.customerName = '';
             this.pickupAddress = '';
             this.customerWhatsapp = '';
@@ -205,17 +387,35 @@
             showCloseConfirm = false;
             validationError = '';
         }
-        if ($event.detail?.outletId) outletId = $event.detail.outletId;
-        if ($event.detail?.serviceName) {
-            const isKiloan = $event.detail.serviceName.toLowerCase().includes('kiloan');
-            cart = [{
-                name: $event.detail.serviceName,
-                speed: $event.detail.speed || 'Reguler (3 Hari)',
-                qty: 1,
-                unit: isKiloan ? 'kantong' : 'pcs',
-                process: 'Gabung',
-                type: isKiloan ? 'kiloan' : 'satuan'
-            }];
+        if ($event.detail?.outletId) {
+            outletId = String($event.detail.outletId);
+            $nextTick(() => {
+                if ($refs.outletSelect) $refs.outletSelect.value = outletId;
+            });
+        }
+        if ($event.detail?.serviceId || $event.detail?.serviceName) {
+            const matched = findServiceByDetail($event.detail);
+            if (matched) {
+                activeTab = matched.type;
+                $nextTick(() => {
+                    selectedServiceId = String(matched.id);
+                });
+                const speedLabel = $event.detail.speed || 'Reguler (3 Hari)';
+                const speedKey = normalizeSpeed(speedLabel);
+                const unitPrice = getServicePrice(matched, speedKey);
+                cart = [{
+                    service_id: Number(matched.id),
+                    name: matched.name,
+                    speed: speedLabel,
+                    speed_type: speedKey,
+                    qty: 1,
+                    unit: matched.unit || (matched.type === 'kiloan' ? 'kg' : 'pcs'),
+                    process: 'Gabung',
+                    type: matched.type,
+                    unit_price: unitPrice,
+                    subtotal: unitPrice
+                }];
+            }
         }
      "
      @request-close-order-modal.window="if (isModal) handleCloseAttempt()"
@@ -334,12 +534,14 @@
                 </label>
                 <div class="relative">
                     <select id="{{ $id }}-outlet"
+                            x-ref="outletSelect"
                             x-model="outletId"
-                            class="w-full bg-white border border-slate-300 rounded-xl px-3.5 min-h-[44px] text-sm font-medium text-[#0B1F3A] appearance-none">
-                        <option value="" disabled selected>Pilih cabang outlet</option>
-                        <template x-for="outlet in outlets" :key="outlet.id">
-                            <option :value="outlet.id" x-text="outlet.name + ' (' + outlet.address + ')'"></option>
-                        </template>
+                            @change="outletId = String($event.target.value); validationError = ''"
+                            class="w-full bg-white border border-slate-300 rounded-xl pl-3.5 pr-10 min-h-[44px] text-sm font-medium text-[#0B1F3A] appearance-none truncate">
+                        <option value="" disabled>Pilih cabang outlet</option>
+                        @foreach ($availableOutlets as $outlet)
+                            <option value="{{ $outlet->id }}">{{ $outlet->name }} ({{ $outlet->address }})</option>
+                        @endforeach
                     </select>
                     <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -367,8 +569,14 @@
                                 <span class="font-bold text-[#0B1F3A] block" x-text="item.name"></span>
                                 <div class="text-xs text-slate-500 mt-0.5">
                                     <span x-text="item.speed"></span> ·
-                                    <span class="font-mono" x-text="item.qty + ' ' + item.unit"></span> ·
+                                    <span x-show="item.type === 'kiloan'">Ditimbang di outlet</span>
+                                    <span x-show="item.type !== 'kiloan'" class="font-mono" x-text="item.qty + ' ' + item.unit"></span> ·
                                     <span x-text="item.process"></span>
+                                </div>
+                                <div class="text-xs text-[#15803D] font-mono font-semibold mt-1" x-show="item.unit_price > 0">
+                                    <span x-text="formatRupiah(item.unit_price) + '/' + item.unit"></span>
+                                    <span x-show="item.type === 'kiloan'" class="font-sans font-normal text-slate-500"> · sesuai hasil timbangan</span>
+                                    <span x-show="item.type !== 'kiloan'"> · Est. <span x-text="formatRupiah(item.subtotal)"></span></span>
                                 </div>
                             </div>
                             <button type="button"
@@ -382,6 +590,22 @@
                             </button>
                         </div>
                     </template>
+
+                    <div class="pt-2 border-t border-slate-200 text-xs">
+                        <template x-if="!hasKiloanInCart">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-slate-600">Estimasi Total</span>
+                                <span class="font-mono font-bold text-sm text-[#0B1F3A]" x-text="formatRupiah(cartTotal)"></span>
+                            </div>
+                        </template>
+                        <template x-if="hasKiloanInCart">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-semibold text-slate-600">Total Akhir</span>
+                                <span class="text-right font-semibold text-[#0B1F3A]"
+                                      x-text="satuanCartTotal > 0 ? (formatRupiah(satuanCartTotal) + ' + Kiloan (ditimbang di outlet)') : 'Dihitung setelah ditimbang di outlet'"></span>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </div>
 
@@ -389,42 +613,27 @@
             <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-3.5">
                 <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 rounded-xl text-xs font-semibold">
                     <button type="button"
-                            @click="activeTab = 'kiloan'; selectedPackage = 'Cuci Kering Lipat'"
+                            @click="switchTab('kiloan')"
                             :class="activeTab === 'kiloan' ? 'bg-[#0B1F3A] text-white' : 'bg-transparent text-slate-700 hover:text-[#0B1F3A]'"
                             class="min-h-[38px] rounded-lg text-center transition-colors">
                         Kiloan
                     </button>
                     <button type="button"
-                            @click="activeTab = 'satuan'; selectedPackage = 'Bed Cover dan Linen'"
+                            @click="switchTab('satuan')"
                             :class="activeTab === 'satuan' ? 'bg-[#0B1F3A] text-white' : 'bg-transparent text-slate-700 hover:text-[#0B1F3A]'"
                             class="min-h-[38px] rounded-lg text-center transition-colors">
-                        Satuan
+                        Satuan &amp; Home
                     </button>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                        <label for="{{ $id }}-package" class="block font-semibold text-[#0B1F3A] mb-1" x-text="activeTab === 'kiloan' ? 'Paket kiloan' : 'Paket satuan'"></label>
-                        <select id="{{ $id }}-package" x-model="selectedPackage" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-medium text-[#0B1F3A]">
-                            <template x-if="activeTab === 'kiloan'">
-                                <optgroup label="Layanan Kiloan">
-                                    <option value="Cuci Kering Lipat">Cuci Kering Lipat</option>
-                                    <option value="Cuci Kering Gosok">Cuci Kering Gosok</option>
-                                    <option value="Setrika Kiloan">Setrika Kiloan</option>
-                                    <option value="Cuci Komplit">Cuci Komplit</option>
-                                </optgroup>
-                            </template>
-                            <template x-if="activeTab === 'satuan'">
-                                <optgroup label="Layanan Satuan">
-                                    <option value="Bed Cover dan Linen">Bed Cover dan Linen</option>
-                                    <option value="Premium Satuan (Jas, Dress)">Premium Satuan (Jas, Dress)</option>
-                                    <option value="Sepatu">Sepatu</option>
-                                    <option value="Baby Stroller & Car Seat">Baby Stroller &amp; Car Seat</option>
-                                    <option value="Tas & Koper">Tas &amp; Koper</option>
-                                    <option value="Gorden">Gorden</option>
-                                    <option value="Karpet">Karpet</option>
-                                    <option value="Handuk">Handuk</option>
-                                </optgroup>
+                        <label for="{{ $id }}-package" class="block font-semibold text-[#0B1F3A] mb-1" x-text="activeTab === 'kiloan' ? 'Paket kiloan' : 'Paket satuan &amp; home'"></label>
+                        <select id="{{ $id }}-package" x-model="selectedServiceId" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-medium text-[#0B1F3A]">
+                            <template x-for="srv in filteredServices" :key="srv.id">
+                                <option :value="String(srv.id)"
+                                        :selected="String(srv.id) === String(selectedServiceId)"
+                                        x-text="srv.name"></option>
                             </template>
                         </select>
                     </div>
@@ -432,25 +641,39 @@
                     <div>
                         <label for="{{ $id }}-speed" class="block font-semibold text-[#0B1F3A] mb-1">Kecepatan layanan</label>
                         <select id="{{ $id }}-speed" x-model="selectedSpeed" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-medium text-[#0B1F3A]">
-                            <option value="Reguler (3 Hari)">Reguler (3 Hari)</option>
-                            <option value="One Day (24 Jam)">One Day (24 Jam)</option>
-                            <option value="Express (6 Jam)">Express (6 Jam)</option>
-                            <option value="Quick (3 Jam)">Quick (3 Jam)</option>
+                            <template x-for="opt in speedOptions" :key="opt.key">
+                                <option :value="opt.label"
+                                        :selected="opt.label === selectedSpeed"
+                                        x-text="speedOptionText(opt)"></option>
+                            </template>
                         </select>
                     </div>
 
-                    <div>
-                        <label for="{{ $id }}-qty" class="block font-semibold text-[#0B1F3A] mb-1" x-text="activeTab === 'kiloan' ? 'Jumlah kantong' : 'Jumlah pcs'"></label>
-                        <input id="{{ $id }}-qty" type="number" min="1" x-model="selectedQty" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-mono font-semibold text-[#0B1F3A]">
+                    <div x-show="activeTab !== 'kiloan'" x-cloak>
+                        <label for="{{ $id }}-qty" class="block font-semibold text-[#0B1F3A] mb-1" x-text="'Jumlah (' + (selectedService?.unit || 'pcs') + ')'"></label>
+                        <input id="{{ $id }}-qty" type="number" min="1" step="any" x-model="selectedQty" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-mono font-semibold text-[#0B1F3A]">
                     </div>
 
-                    <div>
+                    <div :class="activeTab === 'kiloan' ? 'sm:col-span-2' : ''">
                         <label for="{{ $id }}-process" class="block font-semibold text-[#0B1F3A] mb-1">Proses cuci</label>
                         <select id="{{ $id }}-process" x-model="selectedProcess" class="w-full bg-white border border-slate-300 rounded-xl px-3 min-h-[42px] text-xs font-medium text-[#0B1F3A]">
                             <option value="Gabung">Gabung</option>
                             <option value="Pisah">Pisah</option>
                         </select>
                     </div>
+                </div>
+
+                <div x-show="selectedService && currentUnitPrice > 0" class="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-600">
+                            <span x-text="activeTab === 'kiloan' ? 'Tarif' : 'Estimasi tarif'"></span>
+                            (<span class="font-semibold text-[#0B1F3A]" x-text="selectedService?.name"></span>)
+                        </span>
+                        <span class="font-mono font-bold text-[#15803D]" x-text="formatRupiah(currentUnitPrice) + '/' + (selectedService?.unit || 'kg')"></span>
+                    </div>
+                    <p x-show="activeTab === 'kiloan'" class="text-[11px] text-slate-500">
+                        Berat cucian dan total akhir akan dihitung setelah ditimbang di outlet.
+                    </p>
                 </div>
 
                 <button type="button"
@@ -559,6 +782,7 @@
                     </label>
                     <input id="{{ $id }}-time"
                            type="text"
+                           maxlength="30"
                            x-model="pickupTime"
                            placeholder="Contoh: hari ini jam 15.00"
                            class="w-full bg-white border border-slate-300 rounded-xl px-3.5 min-h-[44px] text-sm text-[#0B1F3A] placeholder:text-slate-400">
@@ -592,10 +816,22 @@
                 <template x-for="(item, idx) in cart" :key="idx">
                     <div class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
                         <span class="text-slate-500 whitespace-nowrap" x-text="'Layanan ' + (idx + 1)"></span>
-                        <span class="font-semibold text-[#0B1F3A] text-right"
-                              x-text="item.name + ' · ' + item.speed + ' · ' + item.qty + ' ' + item.unit + ' · ' + item.process"></span>
+                        <div class="text-right">
+                            <span class="font-semibold text-[#0B1F3A] block"
+                                  x-text="item.name + ' · ' + item.speed + ' · ' + (item.type === 'kiloan' ? 'Ditimbang di outlet' : (item.qty + ' ' + item.unit)) + ' · ' + item.process"></span>
+                            <span x-show="item.unit_price > 0"
+                                  class="text-xs font-mono font-semibold text-[#15803D]"
+                                  x-text="item.type === 'kiloan' ? (formatRupiah(item.unit_price) + '/' + item.unit + ' (sesuai timbangan)') : (formatRupiah(item.unit_price) + '/' + item.unit + ' (Est. ' + formatRupiah(item.subtotal) + ')')"></span>
+                        </div>
                     </div>
                 </template>
+
+                <div x-show="cart.length > 0 && cartTotal > 0" class="pb-2.5 border-b border-slate-200 flex justify-between items-center gap-4">
+                    <span class="font-semibold text-[#0B1F3A] whitespace-nowrap" x-text="hasKiloanInCart ? 'Total Akhir' : 'Estimasi Total'"></span>
+                    <span class="font-bold text-[#15803D] text-right"
+                          :class="!hasKiloanInCart ? 'font-mono' : ''"
+                          x-text="!hasKiloanInCart ? formatRupiah(cartTotal) : (satuanCartTotal > 0 ? (formatRupiah(satuanCartTotal) + ' + Kiloan (ditimbang di outlet)') : 'Dihitung setelah ditimbang di outlet')"></span>
+                </div>
 
                 <div x-show="otherItems" class="pb-2.5 border-b border-slate-200 flex justify-between items-start gap-4">
                     <span class="text-slate-500 whitespace-nowrap">Item lain</span>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BusinessProfile;
+use App\Models\Outlet;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use Illuminate\Http\Request;
@@ -26,7 +27,8 @@ class ServiceController extends Controller
             });
         }
         $services = $query->get();
+        $outlets = Outlet::active()->get();
 
-        return view('public.services', compact('profile', 'categories', 'services', 'selectedCategory', 'speedType'));
+        return view('public.services', compact('profile', 'categories', 'services', 'outlets', 'selectedCategory', 'speedType'));
     }
 }

@@ -82,11 +82,14 @@ class Order extends Model
 
     public static function generateOrderCode(): string
     {
-        $lastOrder = self::orderBy('id', 'desc')->first();
-        if (!$lastOrder) {
-            return 'ORD-001';
-        }
-        $num = $lastOrder->id + 1;
-        return 'ORD-' . str_pad((string)$num, 3, '0', STR_PAD_LEFT);
+        $lastId = (int) (self::lockForUpdate()->max('id') ?? 0);
+        $num = $lastId + 1;
+
+        do {
+            $code = 'ORD-' . str_pad((string) $num, 3, '0', STR_PAD_LEFT);
+            $num++;
+        } while (self::where('order_code', $code)->exists());
+
+        return $code;
     }
 }

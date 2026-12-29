@@ -72,7 +72,7 @@
                         <span class="text-xs font-bold text-slate-800 block">1. Tarif Reguler</span>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Harga (Rp)</label>
-                            <input type="number" step="500" name="prices[reguler][price]" value="{{ old('prices.reguler.price', 5000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
+                            <input type="number" step="1" min="0" name="prices[reguler][price]" value="{{ old('prices.reguler.price', 5000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
                         </div>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Estimasi Durasi</label>
@@ -85,7 +85,7 @@
                         <span class="text-xs font-bold text-blue-700 block">2. Tarif One Day</span>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Harga (Rp)</label>
-                            <input type="number" step="500" name="prices[one_day][price]" value="{{ old('prices.one_day.price', 8000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
+                            <input type="number" step="1" min="0" name="prices[one_day][price]" value="{{ old('prices.one_day.price', 8000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
                         </div>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Estimasi Durasi</label>
@@ -98,7 +98,7 @@
                         <span class="text-xs font-bold text-indigo-700 block">3. Tarif Express</span>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Harga (Rp)</label>
-                            <input type="number" step="500" name="prices[express][price]" value="{{ old('prices.express.price', 12000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
+                            <input type="number" step="1" min="0" name="prices[express][price]" value="{{ old('prices.express.price', 12000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
                         </div>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Estimasi Durasi</label>
@@ -111,7 +111,7 @@
                         <span class="text-xs font-bold text-amber-700 block">4. Tarif Kilat</span>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Harga (Rp)</label>
-                            <input type="number" step="500" name="prices[kilat][price]" value="{{ old('prices.kilat.price', 16000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
+                            <input type="number" step="1" min="0" name="prices[kilat][price]" value="{{ old('prices.kilat.price', 16000) }}" required class="w-full px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono font-bold">
                         </div>
                         <div>
                             <label class="text-[10px] text-slate-400 font-semibold block mb-1">Estimasi Durasi</label>

@@ -6,6 +6,7 @@ use App\Models\Admin;
 use App\Models\Outlet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -84,6 +85,67 @@ class AdminAccountController extends Controller
         ]);
 
         return redirect()->route('admin.account.edit')->with('success', "Akun admin baru '{$validated['username']}' berhasil ditambahkan.");
+    }
+
+    public function updateMember(Request $request, Admin $admin)
+    {
+        $admin->load('outlet');
+
+        $rules = [
+            'name' => 'required|string|max:150',
+            'username' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('admins', 'username')->ignore($admin->id),
+            ],
+            'new_password' => 'nullable|string|min:6|confirmed',
+        ];
+
+        if ($admin->outlet) {
+            $rules['outlet_whatsapp'] = 'required|string|max:30';
+        }
+
+        $validated = $request->validate($rules, [
+            'name.required' => 'Nama admin wajib diisi.',
+            'username.required' => 'Username wajib diisi.',
+            'username.unique' => 'Username sudah digunakan oleh akun lain.',
+            'new_password.min' => 'Password baru minimal 6 karakter.',
+            'new_password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+            'outlet_whatsapp.required' => 'Nomor WhatsApp outlet wajib diisi.',
+            'outlet_whatsapp.max' => 'Nomor WhatsApp outlet maksimal 30 karakter.',
+        ]);
+
+        DB::transaction(function () use ($admin, $validated) {
+            $admin->name = $validated['name'];
+            $admin->username = $validated['username'];
+
+            if (!empty($validated['new_password'])) {
+                $admin->password = Hash::make($validated['new_password']);
+            }
+
+            $admin->save();
+
+            if ($admin->outlet && isset($validated['outlet_whatsapp'])) {
+                $admin->outlet->update([
+                    'whatsapp' => trim($validated['outlet_whatsapp']),
+                ]);
+            }
+        });
+
+        $changes = [];
+        if (!empty($validated['new_password'])) {
+            $changes[] = 'kata sandi';
+        }
+        if ($admin->outlet && isset($validated['outlet_whatsapp'])) {
+            $changes[] = 'No. WA outlet';
+        }
+
+        $detail = !empty($changes) ? ' (' . implode(' & ', $changes) . ')' : '';
+
+        return redirect()
+            ->route('admin.account.edit')
+            ->with('success', "Akun '{$admin->username}'{$detail} berhasil diperbarui.");
     }
 
     public function destroy(Admin $admin)

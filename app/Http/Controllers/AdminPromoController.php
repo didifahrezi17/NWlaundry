@@ -34,6 +34,7 @@ class AdminPromoController extends Controller
 
         $validated['is_active'] = $request->has('is_active');
         $validated['order_num'] = $validated['order_num'] ?? 0;
+        $validated['admin_id'] = auth('admin')->id();
 
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')->store('promos', 'public');
@@ -64,6 +65,7 @@ class AdminPromoController extends Controller
 
         $validated['is_active'] = $request->has('is_active');
         $validated['order_num'] = $validated['order_num'] ?? 0;
+        $validated['admin_id'] = auth('admin')->id();
 
         if ($request->hasFile('image')) {
             if ($promo->image && !str_starts_with($promo->image, 'http') && Storage::disk('public')->exists($promo->image)) {

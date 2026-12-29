@@ -12,6 +12,7 @@ class Promo extends Model
     protected $table = 'promos';
 
     protected $fillable = [
+        'admin_id',
         'title',
         'badge',
         'highlight_text',
@@ -26,6 +27,11 @@ class Promo extends Model
         'is_active' => 'boolean',
         'order_num' => 'integer',
     ];
+
+    public function admin()
+    {
+        return $this->belongsTo(Admin::class);
+    }
 
     public function scopeActive($query)
     {

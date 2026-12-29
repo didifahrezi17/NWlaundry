@@ -217,6 +217,27 @@
                 </div>
             @endif
 
+            @if (session('wa_action'))
+                @php($waAction = session('wa_action'))
+                <div class="mb-6 p-4 rounded-2xl bg-emerald-600 text-white text-xs shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-0.5">
+                        <div class="font-extrabold text-sm">{{ $waAction['title'] ?? 'Pesan WhatsApp Siap Dikirim' }}</div>
+                        <p class="text-emerald-100 leading-relaxed">{{ $waAction['description'] ?? 'Klik tombol di samping jika tab WhatsApp tidak terbuka otomatis.' }}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="{{ $waAction['url'] }}" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-white text-emerald-700 hover:bg-emerald-50 font-extrabold text-xs transition-colors inline-flex items-center gap-1.5">
+                            <span>{{ $waAction['button'] ?? 'Buka WhatsApp Pelanggan' }}</span>
+                        </a>
+                        <button type="button" onclick="this.closest('.mb-6').remove()" class="p-2 rounded-lg text-emerald-100 hover:bg-white/10">✕</button>
+                    </div>
+                </div>
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        window.open(@json($waAction['url']), '_blank', 'noopener');
+                    });
+                </script>
+            @endif
+
             @if (session('error'))
                 <div class="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between shadow-2xs">
                     <div class="flex items-center gap-2">
@@ -242,8 +263,59 @@
         </main>
     </div>
 
-    <!-- Toggle Mobile Sidebar JS -->
+    <!-- Toggle Mobile Sidebar & Direct WA Submit Helper -->
     <script>
+        async function submitFormAndOpenWa(form, extraFields = {}) {
+            if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
+                return;
+            }
+
+            // Buka tab langsung dalam event klik agar tidak diblokir popup blocker browser
+            const waTab = window.open('about:blank', '_blank');
+
+            try {
+                const formData = new FormData(form);
+                Object.entries(extraFields).forEach(function ([key, value]) {
+                    formData.set(key, value);
+                });
+
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    if (data.wa_url) {
+                        if (waTab && !waTab.closed) {
+                            waTab.location.href = data.wa_url;
+                        } else {
+                            window.open(data.wa_url, '_blank', 'noopener');
+                        }
+                    } else if (waTab && !waTab.closed) {
+                        waTab.close();
+                    }
+                    window.location.reload();
+                    return;
+                }
+
+                if (waTab && !waTab.closed) {
+                    waTab.close();
+                }
+                alert(data.message || 'Gagal menyimpan data. Periksa kembali isian Anda.');
+            } catch (err) {
+                if (waTab && !waTab.closed) {
+                    waTab.close();
+                }
+                form.submit();
+            }
+        }
+
         function toggleSidebar() {
             const sidebar = document.getElementById('adminSidebar');
             const backdrop = document.getElementById('sidebarBackdrop');

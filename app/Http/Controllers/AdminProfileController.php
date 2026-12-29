@@ -29,8 +29,6 @@ class AdminProfileController extends Controller
 
     public function update(Request $request)
     {
-        $profile = BusinessProfile::firstOrCreate(['id' => 1]);
-
         $validated = $request->validate([
             'brand_name' => 'required|string|max:100',
             'hero_title' => 'required|string|max:255',
@@ -40,17 +38,21 @@ class AdminProfileController extends Controller
             'pickup_radius' => 'required|string|max:50',
             'business_address' => 'required|string',
             'operating_hours' => 'required|string|max:100',
-            'logo' => 'nullable|image|mimes:png,jpg,jpeg,svg,webp|max:2048',
+            'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
 
+        $profile = BusinessProfile::find(1);
+
         if ($request->hasFile('logo')) {
-            if ($profile->logo && !str_starts_with($profile->logo, 'http') && Storage::disk('public')->exists($profile->logo)) {
+            if ($profile && $profile->logo && !str_starts_with($profile->logo, 'http') && Storage::disk('public')->exists($profile->logo)) {
                 Storage::disk('public')->delete($profile->logo);
             }
             $validated['logo'] = $request->file('logo')->store('branding', 'public');
         }
 
-        $profile->update($validated);
+        $validated['admin_id'] = auth('admin')->id();
+
+        BusinessProfile::updateOrCreate(['id' => 1], $validated);
 
         return redirect()->route('admin.profile.edit')->with('success', 'Profil usaha NWlaundry berhasil diperbarui.');
     }
